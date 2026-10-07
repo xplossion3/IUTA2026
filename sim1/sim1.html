@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Simulación RECAGUA - Telemetría Completa</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f4f8;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px 10px;
+        }
+        .container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 750px;
+            width: 100%;
+        }
+        h2 {
+            margin-top: 0;
+            color: #0056b3;
+            font-size: 22px;
+        }
+        p.subtitle {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        canvas {
+            background-color: #fdfdfd;
+            border: 2px dashed #ddd;
+            border-radius: 12px;
+            margin: 10px 0 20px 0;
+            box-shadow: inset 0 4px 8px rgba(0,0,0,0.05);
+        }
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        .control-group {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+        .control-group label {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            font-size: 13px;
+            margin-bottom: 8px;
+            margin-top: 12px;
+        }
+        .control-group span {
+            color: #0056b3;
+        }
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+        }
+        .results {
+            text-align: left;
+            background: #e9f2fa;
+            padding: 15px 20px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .results h3 {
+            grid-column: 1 / -1;
+            margin: 0 0 5px 0;
+            font-size: 15px;
+            color: #0056b3;
+            border-bottom: 1px solid #b3d4f0;
+            padding-bottom: 5px;
+        }
+        .results p {
+            margin: 4px 0;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px dashed #d0e1f9;
+            padding-bottom: 2px;
+        }
+        .results p.highlight {
+            font-weight: bold;
+            color: #d9534f;
+            border-bottom: 2px solid #d9534f;
+            grid-column: 1 / -1;
+            margin-top: 10px;
+            font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Simulador Multitubo: Fluidos y Termodinámica</h2>
+        <p class="subtitle">Desagüe Cu Ø40mm | Parámetros dinámicos</p>
+        
+        <canvas id="pipeCanvas" width="650" height="280"></canvas>
+        
+        <div class="controls-grid">
+            <!-- Controles Hidráulicos -->
+            <div class="control-group">
+                <label for="caudalSlider">Q_gris (Aguas Grises): <span><span id="caudalValue">18.0</span> L/min</span></label>
+                <input type="range" id="caudalSlider" min="0.1" max="40.0" step="0.1" value="18.0">
+
+                <label for="pendienteSlider">Pendiente del tubo (S): <span><span id="pendienteValue">2.0</span> %</span></label>
+                <input type="range" id="pendienteSlider" min="0.5" max="10.0" step="0.1" value="2.0">
+
+                <label for="manningSlider">Coef. Manning (n): <span><span id="manningValue">0.010</span></span></label>
+                <input type="range" id="manningSlider" min="0.008" max="0.020" step="0.001" value="0.010">
+            </div>
+
+            <!-- Controles del Intercambiador -->
+            <div class="control-group">
+                <label for="caudalFriaSlider" style="color:#007bb5;">Q_fria (Agua Limpia): <span><span id="caudalFriaValue">12.0</span> L/min</span></label>
+                <input type="range" id="caudalFriaSlider" min="1.0" max="30.0" step="0.5" value="12.0">
+
+                <label for="numTubosSlider">Nº tubos interiores: <span><span id="numTubosValue">3</span></span></label>
+                <input type="range" id="numTubosSlider" min="0" max="6" step="1" value="3">
+
+                <label for="tuboInnerSlider">Ø Ext. Tubos int.: <span><span id="tuboInnerValue">8.0</span> mm</span></label>
+                <input type="range" id="tuboInnerSlider" min="2" max="12" step="0.5" value="8.0">
+
+                <label for="longitudSlider">Longitud de contacto (L): <span><span id="longitudValue">1.0</span> m</span></label>
+                <input type="range" id="longitudSlider" min="0.5" max="5.0" step="0.1" value="1.0">
+            </div>
+        </div>
+        
+        <div class="results">
+            <!-- Datos Aguas Grises -->
+            <div>
+                <h3 style="color:#555;">Exterior (Aguas Grises)</h3>
+                <p>Nivel de agua (h): <span><span id="hValue">0.00</span> mm</span></p>
+                <p>Porcentaje llenado (h/D): <span><span id="llenadoValue">0.0</span> %</span></p>
+                <p>Ángulo central (α): <span><span id="alphaValue">0.0</span>°</span></p>
+                <p>Área mojada libre: <span><span id="areaValue">0.000000</span> m²</span></p>
+                <p>Perímetro mojado ext. (pared): <span><span id="perimExtValue">0.000</span> m</span></p>
+                <p>Velocidad del flujo: <span><span id="velValue">0.000</span> m/s</span></p>
+            </div>
+            
+            <!-- Datos Intercambiador y Agua Limpia -->
+            <div>
+                <h3 style="color:#007bb5;">Interior (Agua Limpia)</h3>
+                <p>Sección transversal total: <span><span id="areaFriaValue">0.0000</span> m²</span></p>
+                <p>Velocidad interior: <span><span id="velFriaValue">0.000</span> m/s</span></p>
+                <br>
+                <h3 style="color:#c87640; border-bottom: 1px solid #ebd0bc;">Intercambiador</h3>
+                <p>Perímetro térmico (tubitos): <span><span id="perimTubosValue">0.000</span> m</span></p>
+            </div>
+            
+            <p class="highlight"><strong>Área de Contacto Térmico (Superficie intercambio):</strong> <span><span id="areaContactoValue">0.0000</span> m²</span></p>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('pipeCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        const sliderQ = document.getElementById('caudalSlider');
+        const sliderQFria = document.getElementById('caudalFriaSlider');
+        const sliderPendiente = document.getElementById('pendienteSlider');
+        const sliderManning = document.getElementById('manningSlider');
+        const sliderInner = document.getElementById('tuboInnerSlider');
+        const sliderNum = document.getElementById('numTubosSlider');
+        const sliderL = document.getElementById('longitudSlider');
+        
+        const D = 0.040; 
+        const R = D / 2;
+        
+        let current_n = 0.010;
+        let current_S = 0.02;
+        let currentH = 0; 
+        let animTime = 0;
+
+        // UI Coordenadas
+        const cx1 = 150; 
+        const cy1 = canvas.height / 2;
+        const radiusVisual = 120; 
+        const startX2 = 310;
+        const width2 = 310;
+        const endX2 = startX2 + width2;
+
+        function calcularCaudalPorH(h_metros) {
+            if (h_metros <= 0) return 0;
+            if (h_metros >= D) h_metros = D - 0.0001; 
+
+            let alpha = 2 * Math.acos(1 - h_metros/R);
+            let A_base = (Math.pow(D, 2) / 8) * (alpha - Math.sin(alpha));
+            let P_base = R * alpha;
+
+            let num_tubos = parseInt(sliderNum.value);
+            let d_inner = parseFloat(sliderInner.value) / 1000;
+            let r_inner = d_inner / 2;
+            let gap = 0.001; 
+            
+            let A_sub_total = 0;
+            let P_sub_total = 0;
+
+            if (d_inner > 0 && num_tubos > 0) {
+                let ratio = (r_inner + gap/2) / (R - r_inner);
+                if (ratio > 1) ratio = 1; 
+                let delta_gamma = 2 * Math.asin(ratio);
+                
+                for (let i = 0; i < num_tubos; i++) {
+                    let gamma_i = (i - (num_tubos - 1) / 2) * delta_gamma;
+                    let y_ci = (R - r_inner) * Math.cos(gamma_i);
+                    let h_local = (y_ci + r_inner) - (R - h_metros); 
+                    
+                    if (h_local > 0) {
+                        if (h_local >= d_inner) {
+                            A_sub_total += Math.PI * Math.pow(r_inner, 2);
+                            P_sub_total += 2 * Math.PI * r_inner;
+                        } else {
+                            let beta = 2 * Math.acos(1 - h_local/r_inner);
+                            A_sub_total += (Math.pow(d_inner, 2) / 8) * (beta - Math.sin(beta));
+                            P_sub_total += r_inner * beta;
+                        }
+                    }
+                }
+            }
+            let A = A_base - A_sub_total;
+            let P = P_base + P_sub_total;
+            if (A <= 0 || P <= 0) return 0;
+
+            let Rh = A / P;
+            return (1 / current_n) * A * Math.pow(Rh, 2/3) * Math.sqrt(current_S) * 60000; 
+        }
+
+        function encontrarH(Q_objetivo) {
+            if (Q_objetivo <= 0) return 0;
+            let low = 0, high = D, h = D / 2;
+            for(let i = 0; i < 50; i++) { 
+                h = (low + high) / 2;
+                if (calcularCaudalPorH(h) < Q_objetivo) low = h;
+                else high = h;
+            }
+            return h;
+        }
+
+        function actualizarCalculos() {
+            const Q_gris = parseFloat(sliderQ.value);
+            const Q_fria = parseFloat(sliderQFria.value);
+            const num_tubos = parseInt(sliderNum.value);
+            const d_inner_mm = parseFloat(sliderInner.value);
+            const L = parseFloat(sliderL.value);
+            
+            current_S = parseFloat(sliderPendiente.value) / 100;
+            current_n = parseFloat(sliderManning.value);
+
+            // Update Labels
+            document.getElementById('caudalValue').textContent = Q_gris.toFixed(1);
+            document.getElementById('caudalFriaValue').textContent = Q_fria.toFixed(1);
+            document.getElementById('pendienteValue').textContent = (current_S * 100).toFixed(1);
+            document.getElementById('manningValue').textContent = current_n.toFixed(3);
+            document.getElementById('numTubosValue').textContent = num_tubos;
+            document.getElementById('tuboInnerValue').textContent = d_inner_mm.toFixed(1);
+            document.getElementById('longitudValue').textContent = L.toFixed(1);
+
+            // Physics calculation
+            currentH = encontrarH(Q_gris);
+            
+            let alpha = currentH > 0 ? 2 * Math.acos(1 - currentH/R) : 0;
+            let alpha_deg = alpha * (180 / Math.PI);
+            let pct_llenado = (currentH / D) * 100;
+            
+            let A_base = (Math.pow(D, 2) / 8) * (alpha - Math.sin(alpha));
+            let P_base = R * alpha; 
+            
+            let d_inner = d_inner_mm / 1000;
+            let r_inner = d_inner / 2;
+            let gap = 0.001; 
+            let A_sub_total = 0, P_sub_total = 0;
+
+            if (d_inner > 0 && num_tubos > 0) {
+                let ratio = (r_inner + gap/2) / (R - r_inner);
+                if (ratio > 1) ratio = 1;
+                let delta_gamma = 2 * Math.asin(ratio);
+                for (let i = 0; i < num_tubos; i++) {
+                    let gamma_i = (i - (num_tubos - 1) / 2) * delta_gamma;
+                    let y_ci = (R - r_inner) * Math.cos(gamma_i);
+                    let h_local = (y_ci + r_inner) - (R - currentH); 
+                    if (h_local > 0) {
+                        if (h_local >= d_inner) {
+                            A_sub_total += Math.PI * Math.pow(r_inner, 2);
+                            P_sub_total += 2 * Math.PI * r_inner;
+                        } else {
+                            let beta = 2 * Math.acos(1 - h_local/r_inner);
+                            A_sub_total += (Math.pow(d_inner, 2) / 8) * (beta - Math.sin(beta));
+                            P_sub_total += r_inner * beta;
+                        }
+                    }
+                }
+            }
+
+            const A = A_base - A_sub_total;
+            const h_mm = currentH * 1000;
+            const vel_gris = (currentH > 0 && A > 0) ? (Q_gris / 60000) / A : 0;
+            
+            let d_inner_int = d_inner_mm - 1.0; 
+            if (d_inner_int <= 0.5) d_inner_int = d_inner_mm * 0.5; 
+            
+            const area_fria_total = num_tubos > 0 ? num_tubos * Math.PI * Math.pow((d_inner_int/1000)/2, 2) : 0;
+            const vel_fria = num_tubos > 0 ? (Q_fria / 60000) / area_fria_total : 0;
+            
+            const area_contacto = P_sub_total * L; 
+
+            // Actualizar DOM Stats Grises
+            document.getElementById('hValue').textContent = h_mm.toFixed(2);
+            document.getElementById('llenadoValue').textContent = pct_llenado.toFixed(1);
+            document.getElementById('alphaValue').textContent = alpha_deg.toFixed(1);
+            document.getElementById('areaValue').textContent = A.toFixed(6);
+            document.getElementById('perimExtValue').textContent = P_base.toFixed(4);
+            document.getElementById('velValue').textContent = vel_gris.toFixed(3);
+            
+            // Actualizar DOM Stats Fría e Intercambiador
+            document.getElementById('areaFriaValue').textContent = area_fria_total.toFixed(6);
+            document.getElementById('velFriaValue').textContent = vel_fria.toFixed(3);
+            document.getElementById('perimTubosValue').textContent = P_sub_total.toFixed(4);
+            
+            document.getElementById('areaContactoValue').textContent = area_contacto.toFixed(4);
+        }
+
+        function dibujarAnimacion() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Tubo exterior transversal
+            ctx.beginPath();
+            ctx.arc(cx1, cy1, radiusVisual, 0, 2 * Math.PI);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#c87640'; 
+            ctx.stroke();
+
+            let h_visual = (currentH / D) * (radiusVisual * 2);
+            let ySuperficie = (cy1 + radiusVisual) - h_visual;
+
+            // Agua grises (Transversal)
+            if (currentH > 0) {
+                let currentAlpha = 2 * Math.acos(1 - currentH/R);
+                ctx.beginPath();
+                ctx.arc(cx1, cy1, radiusVisual, Math.PI/2 - currentAlpha/2, Math.PI/2 + currentAlpha/2, false);
+                
+                let xOffset = radiusVisual * Math.sin(currentAlpha/2);
+                for(let x = cx1 + xOffset; x >= cx1 - xOffset; x--) {
+                    let amplitud = (parseFloat(sliderQ.value) / 40.0) * 3; 
+                    let velAnim = parseFloat(document.getElementById('velValue').textContent) * 2;
+                    let y = ySuperficie + Math.sin((x * 0.05) - animTime*velAnim) * amplitud; 
+                    ctx.lineTo(x, y);
+                }
+                ctx.fillStyle = 'rgba(169, 186, 196, 0.75)';
+                ctx.fill();
+                
+                ctx.beginPath();
+                for(let x = cx1 - xOffset; x <= cx1 + xOffset; x++) {
+                    let amplitud = (parseFloat(sliderQ.value) / 40.0) * 3;
+                    let velAnim = parseFloat(document.getElementById('velValue').textContent) * 2;
+                    let y = ySuperficie + Math.sin((x * 0.05) - animTime*velAnim) * amplitud;
+                    if(x === cx1 - xOffset) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.strokeStyle = 'rgba(110, 130, 140, 0.9)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            let num_tubos = parseInt(sliderNum.value);
+            let d_inner_mm = parseFloat(sliderInner.value);
+            let r_inner_visual = radiusVisual * (d_inner_mm / 40);
+            let thickness = r_inner_visual > 3 ? 3 : 1; 
+            
+            let tubosYPos = [];
+
+            if (d_inner_mm > 0 && num_tubos > 0) {
+                let r_inner = (d_inner_mm / 1000) / 2;
+                let gap = 0.001; 
+                let ratio = (r_inner + gap/2) / (R - r_inner);
+                if (ratio > 1) ratio = 1;
+                let delta_gamma = 2 * Math.asin(ratio);
+                
+                for (let i = 0; i < num_tubos; i++) {
+                    let gamma_i = (i - (num_tubos - 1) / 2) * delta_gamma;
+                    let cx_i = cx1 + (radiusVisual - r_inner_visual) * Math.sin(gamma_i);
+                    let cy_i = cy1 + (radiusVisual - r_inner_visual) * Math.cos(gamma_i);
+                    
+                    tubosYPos.push(cy_i); 
+                    
+                    ctx.beginPath();
+                    ctx.arc(cx_i, cy_i, r_inner_visual, 0, 2 * Math.PI);
+                    ctx.fillStyle = '#ffffff'; 
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#c87640'; 
+                    ctx.stroke();
+
+                    if (r_inner_visual > thickness) {
+                        ctx.beginPath();
+                        ctx.arc(cx_i, cy_i, r_inner_visual - thickness, 0, 2 * Math.PI);
+                        ctx.fillStyle = '#b3e0ff'; 
+                        ctx.fill();
+                    }
+                }
+            }
+
+            // Tubo exterior (Longitudinal)
+            ctx.beginPath();
+            ctx.moveTo(startX2, cy1 - radiusVisual);
+            ctx.lineTo(endX2, cy1 - radiusVisual);
+            ctx.moveTo(startX2, cy1 + radiusVisual);
+            ctx.lineTo(endX2, cy1 + radiusVisual);
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#c87640';
+            ctx.stroke();
+
+            // Agua grises (Longitudinal)
+            if (currentH > 0) {
+                ctx.beginPath();
+                ctx.moveTo(startX2, cy1 + radiusVisual);
+                ctx.lineTo(endX2, cy1 + radiusVisual);
+                ctx.lineTo(endX2, ySuperficie);
+                
+                for(let x = endX2; x >= startX2; x -= 2) {
+                    let amplitud = (parseFloat(sliderQ.value) / 40.0) * 3;
+                    let velAnim = parseFloat(document.getElementById('velValue').textContent) * 2;
+                    let y = ySuperficie + Math.sin((x * 0.05) - animTime*velAnim) * amplitud;
+                    ctx.lineTo(x, y);
+                }
+                ctx.lineTo(startX2, cy1 + radiusVisual);
+                ctx.fillStyle = 'rgba(169, 186, 196, 0.75)';
+                ctx.fill();
+
+                ctx.beginPath();
+                for(let x = startX2; x <= endX2; x += 2) {
+                    let amplitud = (parseFloat(sliderQ.value) / 40.0) * 3;
+                    let velAnim = parseFloat(document.getElementById('velValue').textContent) * 2;
+                    let y = ySuperficie + Math.sin((x * 0.05) - animTime*velAnim) * amplitud;
+                    if(x === startX2) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.strokeStyle = 'rgba(110, 130, 140, 0.9)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            // Tubitos interiores (Longitudinal)
+            if (num_tubos > 0) {
+                tubosYPos.sort((a,b) => a - b);
+                for(let i=0; i<tubosYPos.length; i++) {
+                    let yCentro = tubosYPos[i];
+                    let velFriaEscalada = parseFloat(document.getElementById('velFriaValue').textContent) * 2; 
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(startX2, yCentro - r_inner_visual, width2, r_inner_visual*2);
+                    
+                    if (r_inner_visual > thickness) {
+                        ctx.fillStyle = '#b3e0ff';
+                        ctx.fillRect(startX2, yCentro - r_inner_visual + thickness, width2, (r_inner_visual - thickness)*2);
+                        
+                        ctx.fillStyle = 'rgba(0, 100, 200, 0.3)';
+                        let offsetFlujo = (animTime * 15 * velFriaEscalada) % 40;
+                        if (!isNaN(offsetFlujo)) {
+                            for(let px = endX2 - offsetFlujo; px > startX2; px -= 40) {
+                                ctx.beginPath();
+                                ctx.arc(px, yCentro, r_inner_visual/3, 0, 2*Math.PI);
+                                ctx.fill();
+                            }
+                        }
+                    }
+
+                    ctx.beginPath();
+                    ctx.moveTo(startX2, yCentro - r_inner_visual);
+                    ctx.lineTo(endX2, yCentro - r_inner_visual);
+                    ctx.moveTo(startX2, yCentro + r_inner_visual);
+                    ctx.lineTo(endX2, yCentro + r_inner_visual);
+                    ctx.strokeStyle = '#c87640';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+            }
+
+            animTime += 0.10; 
+            requestAnimationFrame(dibujarAnimacion); 
+        }
+
+        // Listeners para todos los sliders
+        [sliderQ, sliderQFria, sliderPendiente, sliderManning, sliderInner, sliderNum, sliderL].forEach(slider => {
+            slider.addEventListener('input', actualizarCalculos);
+        });
+        
+        actualizarCalculos();
+        dibujarAnimacion();
+    </script>
+</body>
+</html>

@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Simulación Transversal RECAGUA - Distribución Radial</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f4f8;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 10px;
+        }
+        .container {
+            background-color: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 550px;
+            width: 100%;
+        }
+        h2 {
+            margin-top: 0;
+            color: #0056b3;
+            font-size: 22px;
+            margin-bottom: 5px;
+        }
+        p.subtitle {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        canvas {
+            background-color: #fdfdfd;
+            border: 2px dashed #ddd;
+            border-radius: 50%;
+            margin: 10px 0;
+            box-shadow: inset 0 4px 8px rgba(0,0,0,0.05);
+        }
+        .controls {
+            margin-bottom: 20px;
+            text-align: left;
+            background: #f8fbff;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #d0e1f9;
+        }
+        .controls label {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+            font-size: 14px;
+            margin-top: 12px;
+            margin-bottom: 6px;
+        }
+        .controls label:first-child { margin-top: 0; }
+        .controls span { color: #0056b3; font-weight: bold; }
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+            accent-color: #0056b3;
+        }
+        .results {
+            text-align: left;
+            background: #e9f2fa;
+            padding: 15px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .results p {
+            margin: 8px 0;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid #d0e1f9;
+            padding-bottom: 5px;
+        }
+        .results p:last-child { border-bottom: none; padding-bottom: 0; }
+        .tag {
+            font-size: 11px;
+            background: #0056b3;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Simulador Hidrodinámico Radial</h2>
+        <p class="subtitle">Distribución curva de tubos e inmersión local</p>
+        
+        <canvas id="pipeCanvas" width="300" height="300"></canvas>
+        
+        <div class="controls">
+            <label for="caudalSlider">Caudal de agua caliente (Q): <span><span id="valQ">18.0</span> L/min</span></label>
+            <input type="range" id="caudalSlider" min="0.1" max="100" step="0.1" value="18.0">
+            
+            <label for="diametroSlider">Ø Interior Desagüe (D): <span><span id="valD">40</span> mm</span></label>
+            <input type="range" id="diametroSlider" min="30" max="100" step="1" value="40">
+
+            <label for="nTubosSlider">Número de tubos interiores (n): <span><span id="valN">5</span></span></label>
+            <input type="range" id="nTubosSlider" min="0" max="15" step="1" value="5">
+
+            <label for="deSlider">Ø Exterior Tubos (de): <span><span id="valDe">8</span> mm</span></label>
+            <input type="range" id="deSlider" min="4" max="20" step="1" value="8">
+        </div>
+        
+        <div class="results">
+            <p><strong>Nivel de agua total (h):</strong> <span><span id="outH">0.00</span> mm</span></p>
+            <p><strong>Porcentaje de llenado:</strong> <span><span id="outPct">0.00</span> %</span></p>
+            <p><strong>Sup. Libre de Paso (St_p):</strong> <span><span id="outStp">0.000000</span> m²</span></p>
+            <p><strong>Velocidad del flujo (v):</strong> <span><span id="outV">0.000</span> m/s</span></p>
+            <p><strong>Diámetro Equivalente (De):</strong> <span><span id="outDe">0.00</span> mm <span class="tag">Dia. 8</span></span></p>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('pipeCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        const sQ = document.getElementById('caudalSlider');
+        const sD = document.getElementById('diametroSlider');
+        const sN = document.getElementById('nTubosSlider');
+        const sDe = document.getElementById('deSlider');
+
+        const outH = document.getElementById('outH');
+        const outPct = document.getElementById('outPct');
+        const outStp = document.getElementById('outStp');
+        const outV = document.getElementById('outV');
+        const outDe = document.getElementById('outDe');
+
+        const n_man = 0.010; 
+        const S = 0.02;      
+
+        let current_h = 0;
+        let time = 0;
+        let mathData = {};
+
+        // Extrae el área y perímetro evaluando cada tubo en su posición radial
+        function getHydraulicData(h, D, n, de) {
+            let R = D / 2;
+            let re = de / 2;
+            
+            if (h <= 0) return { A: 1e-9, P: 1e-9 };
+            if (h > D) h = D;
+
+            let alpha_main = 2 * Math.acos(1 - h / R);
+            let A_base = (Math.pow(R, 2) / 2) * (alpha_main - Math.sin(alpha_main));
+            let P_base = R * alpha_main;
+
+            let A_sub = 0;
+            let P_sub = 0;
+            
+            if (n > 0 && de > 0) {
+                let R_center = R - re - 0.0005; // Radio al centro de los tubitos
+                let gap = 0.0015; // Separación física
+                let sin_val = (re + gap / 2) / R_center;
+                if (sin_val > 1) sin_val = 1;
+                let d_theta = 2 * Math.asin(sin_val);
+
+                for (let i = 0; i < n; i++) {
+                    let theta = (i - (n - 1) / 2) * d_theta;
+                    let h_tube_bottom = R - (R_center * Math.cos(theta)) - re;
+                    let h_local = h - h_tube_bottom;
+
+                    if (h_local >= de) {
+                        A_sub += Math.PI * Math.pow(re, 2);
+                        P_sub += Math.PI * de;
+                    } else if (h_local > 0) {
+                        let beta = 2 * Math.acos(1 - h_local / re);
+                        A_sub += (Math.pow(re, 2) / 2) * (beta - Math.sin(beta));
+                        P_sub += re * beta;
+                    }
+                }
+            }
+
+            let A_efectiva = A_base - A_sub;
+            let P_efectivo = P_base + P_sub;
+
+            return { A: Math.max(A_efectiva, 1e-9), P: Math.max(P_efectivo, 1e-9) };
+        }
+
+        function calcularCaudalManning(h, D, n, de) {
+            let data = getHydraulicData(h, D, n, de);
+            let Rh = data.A / data.P;
+            let Q_m3s = (1 / n_man) * data.A * Math.pow(Rh, 2/3) * Math.sqrt(S);
+            return Q_m3s * 60000; 
+        }
+
+        function resolverAltura(Q_obj, D, n, de) {
+            let maxQ = calcularCaudalManning(D, D, n, de);
+            if (Q_obj >= maxQ) return D; 
+
+            let low = 0, high = D, h_calc = D / 2;
+            
+            for (let i = 0; i < 50; i++) {
+                h_calc = (low + high) / 2;
+                let Q_est = calcularCaudalManning(h_calc, D, n, de);
+                if (Q_est < Q_obj) low = h_calc;
+                else high = h_calc;
+            }
+            return h_calc;
+        }
+
+        function updateMath() {
+            let Q = parseFloat(sQ.value);
+            let D = parseFloat(sD.value) / 1000; 
+            let n = parseInt(sN.value);
+            let de = parseFloat(sDe.value) / 1000; 
+
+            document.getElementById('valQ').textContent = Q.toFixed(1);
+            document.getElementById('valD').textContent = (D*1000).toFixed(0);
+            document.getElementById('valN').textContent = n;
+            document.getElementById('valDe').textContent = (de*1000).toFixed(0);
+
+            current_h = resolverAltura(Q, D, n, de);
+            let data = getHydraulicData(current_h, D, n, de);
+            
+            let v = (Q / 60000) / data.A;
+            let pct = (current_h / D) * 100;
+
+            let D_e_mm = 0;
+            if (n > 0) {
+                let D_ficticio = Math.sqrt((4 * data.A) / (Math.PI * n) + Math.pow(de, 2));
+                D_e_mm = (D_ficticio - de) * 1000;
+            } else {
+                D_e_mm = (4 * (data.A / data.P)) * 1000; 
+            }
+
+            mathData = { D, n, de, h: current_h };
+
+            outH.textContent = (current_h * 1000).toFixed(2);
+            outPct.textContent = pct.toFixed(2);
+            outStp.textContent = data.A.toFixed(6);
+            outV.textContent = v.toFixed(3);
+            outDe.textContent = D_e_mm.toFixed(2);
+        }
+
+        function render() {
+            time += 0.05;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            let cx = canvas.width / 2;
+            let cy = canvas.height / 2;
+            let R_vis = 135; 
+            
+            if (!mathData.D) return requestAnimationFrame(render);
+            let scale = R_vis / (mathData.D / 2);
+
+            // 1. Tubo exterior principal
+            ctx.beginPath();
+            ctx.arc(cx, cy, R_vis, 0, 2 * Math.PI);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = '#c87640'; 
+            ctx.stroke();
+
+            // 2. Agua Animada (Ondas)
+            let h_vis = mathData.h * scale;
+            if (h_vis > 0) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(cx, cy, R_vis-2, 0, 2 * Math.PI);
+                ctx.clip();
+
+                let waterY = (cy + R_vis) - h_vis;
+                let waveAmp = (mathData.h >= mathData.D || mathData.h <= 0) ? 0 : 3.5;
+
+                ctx.beginPath();
+                ctx.moveTo(0, canvas.height);
+                ctx.lineTo(0, waterY);
+                
+                for (let x = 0; x <= canvas.width; x += 5) {
+                    let y = waterY + Math.sin(x * 0.05 + time) * waveAmp;
+                    ctx.lineTo(x, y);
+                }
+                
+                ctx.lineTo(canvas.width, canvas.height);
+                ctx.fillStyle = 'rgba(28, 163, 236, 0.7)';
+                ctx.fill();
+                
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = 'rgba(28, 130, 236, 0.9)';
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 3. Haz de tubos interiores distribuidos en curva
+            if (mathData.n > 0) {
+                let re_vis = (mathData.de / 2) * scale;
+                let gap_vis = 2; 
+                let R_center_vis = R_vis - re_vis - gap_vis; 
+                
+                // Cálculo de apertura angular para evitar colisiones visuales
+                let sin_val = (re_vis + (gap_vis * 1.5)) / R_center_vis;
+                if (sin_val > 1) sin_val = 1; 
+                let d_theta = 2 * Math.asin(sin_val);
+
+                for (let i = 0; i < mathData.n; i++) {
+                    // Distribución desde el centro hacia los lados
+                    let theta = (i - (mathData.n - 1) / 2) * d_theta;
+                    let angle = Math.PI / 2 + theta; // Math.PI/2 fija el primer elemento en el fondo (90º)
+
+                    let x = cx + R_center_vis * Math.cos(angle);
+                    let y = cy + R_center_vis * Math.sin(angle);
+                    
+                    ctx.beginPath();
+                    ctx.arc(x, y, re_vis, 0, 2 * Math.PI);
+                    ctx.fillStyle = '#1a2530'; 
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#e68a5c';
+                    ctx.stroke();
+                }
+            }
+
+            requestAnimationFrame(render);
+        }
+
+        [sQ, sD, sN, sDe].forEach(el => el.addEventListener('input', updateMath));
+        
+        updateMath();
+        render();
+    </script>
+</body>
+</html>

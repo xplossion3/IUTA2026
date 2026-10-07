@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador RECAGUA - Balance Másico y Diámetro Ficticio</title>
+<style>
+  :root {
+    --bg-main: #0b132b;
+    --bg-card: #1c2541;
+    --border-color: #3a506b;
+    --accent-blue: #48cae4;
+    --accent-orange: #f77f00;
+    --accent-red: #e63946;
+    --accent-green: #06d6a0;
+    --accent-yellow: #ffd166;
+    --text-main: #f8fafc;
+    --text-muted: #8d99ae;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg-main); color: var(--text-main); padding: 18px; line-height: 1.45; }
+  
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    gap: 18px;
+    max-width: 1650px;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 1180px) {
+    .dashboard-grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+    margin-bottom: 18px;
+  }
+
+  h1 { font-size: 1.4rem; color: var(--accent-blue); margin-bottom: 4px; }
+  h2 { font-size: 1.05rem; color: var(--accent-orange); border-bottom: 1px solid var(--border-color); padding-bottom: 6px; margin-bottom: 12px; }
+
+  .control-group { margin-bottom: 13px; }
+  .control-label { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 4px; }
+  .control-label span.val { color: var(--accent-blue); font-weight: 700; }
+  
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent-blue);
+    background: #3a506b;
+    height: 6px;
+    border-radius: 3px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .mode-selector {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    background: #0b132b;
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+  }
+  .mode-btn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 7px 6px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .mode-btn.active {
+    background: #3a506b;
+    color: var(--accent-blue);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .kpi-card {
+    background: #0b132b;
+    border: 1px solid var(--border-color);
+    padding: 10px 12px;
+    border-radius: 8px;
+    text-align: center;
+  }
+  .kpi-title { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 3px; }
+  .kpi-val { font-size: 1.2rem; font-weight: 700; color: var(--accent-green); }
+  .kpi-unit { font-size: 0.72rem; color: var(--text-muted); font-weight: 400; }
+
+  .diagram-container {
+    background: #080d1a;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 270px;
+  }
+
+  .math-step {
+    background: #0b132b;
+    border-left: 4px solid var(--accent-blue);
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    border-radius: 0 6px 6px 0;
+    font-size: 0.82rem;
+  }
+  .math-step h4 { color: var(--accent-blue); margin-bottom: 3px; font-size: 0.88rem; }
+  .math-step p { margin: 2px 0; font-family: 'Consolas', 'Courier New', monospace; color: #cbd5e1; word-break: break-word; }
+  .highlight { color: var(--accent-yellow); font-weight: 700; }
+
+  .badge-tag {
+    display: inline-block;
+    background: rgba(6, 214, 160, 0.15);
+    color: var(--accent-green);
+    border: 1px solid var(--accent-green);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    font-size: 0.74rem;
+  }
+</style>
+</head>
+<body>
+
+<div class="dashboard-grid">
+  <!-- PANEL IZQUIERDO: CONTROLES -->
+  <div class="left-panel">
+    <div class="card">
+      <h1>RECAGUA Simulator</h1>
+      <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:12px;">
+        Balance cerrado: solo se controla <b>ṁ_f</b>. El resto de corrientes se deducen por conservación de masa y calor.
+      </p>
+
+      <h2>1. Régimen de Mezcla</h2>
+      <div class="mode-selector">
+        <button class="mode-btn active" id="btn_mode_valve" onclick="setMode('valve')">A: Consigna T_ducha fija (45°C)</button>
+        <button class="mode-btn" id="btn_mode_shower" onclick="setMode('shower')">B: Caudal Ducha fijo (0.198 kg/s)</button>
+      </div>
+
+      <!-- DESLIZADOR ÚNICO DE FLUJO MÁSICO -->
+      <div class="control-group" style="background:#0b132b; padding:12px; border-radius:8px; border:1px solid var(--accent-blue);">
+        <div class="control-label">
+          <span style="color:var(--accent-blue); font-weight:700;">Flujo agua fría recuperador (ṁ_f):</span>
+          <span class="val" id="val_m_f">0.09997 kg/s</span>
+        </div>
+        <input type="range" id="m_f" min="0.010" max="0.180" step="0.001" value="0.09997">
+        <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--text-muted); margin-top:4px;">
+          <span>Q_f: <b id="val_q_f" style="color:#fff;">6.0 L/min</b></span>
+          <span class="badge-tag">BALANCE ESTRICTO</span>
+        </div>
+      </div>
+
+      <h2 style="margin-top:16px;">2. Dimensiones del Intercambiador</h2>
+      <div class="control-group">
+        <div class="control-label">
+          <span>Número de tubos interiores (n):</span>
+          <span class="val" id="val_n_tubos">5</span>
+        </div>
+        <input type="range" id="n_tubos" min="1" max="10" step="1" value="5">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Diámetro ext. tubito (d_e):</span>
+          <span class="val" id="val_d_e">8.0 mm</span>
+        </div>
+        <input type="range" id="d_e" min="4" max="14" step="0.5" value="8.0">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Espesor pared de cobre (e_cu):</span>
+          <span class="val" id="val_e_cu">1.0 mm</span>
+        </div>
+        <input type="range" id="e_cu" min="0.5" max="1.5" step="0.1" value="1.0">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Diámetro int. envolvente (D_int):</span>
+          <span class="val" id="val_D_int">32.0 mm</span>
+        </div>
+        <input type="range" id="D_int" min="20" max="50" step="1" value="32.0">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Longitud activa del tubo (L):</span>
+          <span class="val" id="val_L">0.55 m</span>
+        </div>
+        <input type="range" id="L" min="0.20" max="1.50" step="0.05" value="0.55">
+      </div>
+
+      <h2 style="margin-top:16px;">3. Condiciones Térmicas de Entrada</h2>
+      <div class="control-group">
+        <div class="control-label">
+          <span>Temperatura Caldera (T_caldera):</span>
+          <span class="val" id="val_T_caldera">50 °C</span>
+        </div>
+        <input type="range" id="T_caldera" min="45" max="65" step="1" value="50">
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>Temperatura Red Fría (T_fe):</span>
+          <span class="val" id="val_T_fe">10 °C</span>
+        </div>
+        <input type="range" id="T_fe" min="5" max="20" step="1" value="10">
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL DERECHO: VISUALIZACIÓN Y RESULTADOS -->
+  <div class="right-panel">
+    <!-- BLOQUE KPIS -->
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-title">POTENCIA RECUPERADA (Q)</div>
+        <div class="kpi-val" id="kpi_Q">-- <span class="kpi-unit">W</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">EFECTIVIDAD (ε)</div>
+        <div class="kpi-val" id="kpi_eps">-- <span class="kpi-unit">%</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">SALIDA FRÍA (T_fs)</div>
+        <div class="kpi-val" id="kpi_Tfs">-- <span class="kpi-unit">°C</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">TEMP. DUCHA (T_ducha)</div>
+        <div class="kpi-val" id="kpi_Tducha" style="color:var(--accent-yellow);">45.0 <span class="kpi-unit">°C</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">PASO LIBRE (St_p)</div>
+        <div class="kpi-val" id="kpi_Stp">-- <span class="kpi-unit">mm²</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">DIÁM. EQUIVALENTE (D_e)</div>
+        <div class="kpi-val" id="kpi_De" style="color:var(--accent-blue);">-- <span class="kpi-unit">mm</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">COEF. GLOBAL (UA)</div>
+        <div class="kpi-val" id="kpi_UA">-- <span class="kpi-unit">W/K</span></div>
+      </div>
+    </div>
+
+    <!-- GRÁFICOS SVG -->
+    <div style="display:grid; grid-template-columns: 1fr 310px; gap:14px; margin-bottom:18px;">
+      <!-- DIAGRAMA RECAGUA DUCHA -->
+      <div class="card" style="padding:12px; margin-bottom:0;">
+        <h2 style="font-size:0.92rem; margin-bottom:8px;">Diagrama del Circuito Hidráulico y Térmico</h2>
+        <div class="diagram-container">
+          <svg id="shower_svg" viewBox="0 0 620 330" width="100%" height="260">
+            <!-- CALDERA -->
+            <rect x="420" y="25" width="140" height="65" rx="8" fill="#1c2541" stroke="#e63946" stroke-width="2"/>
+            <text x="490" y="52" fill="#e63946" font-weight="700" font-size="13" text-anchor="middle">CALDERA</text>
+            <text x="490" y="72" fill="#cbd5e1" font-size="10.5" text-anchor="middle" id="svg_txt_caldera">50°C | ṁ_c = 0.098 kg/s</text>
+
+            <!-- VALVULA MEZCLA -->
+            <polygon points="270,45 300,60 300,30" fill="#48cae4"/>
+            <polygon points="330,45 300,60 300,30" fill="#e63946"/>
+            <circle cx="300" cy="45" r="14" fill="#0b132b" stroke="#ffd166" stroke-width="2"/>
+            <text x="300" y="20" fill="#ffd166" font-size="10.5" font-weight="700" text-anchor="middle">Válvula de Mezcla</text>
+
+            <!-- DUCHA -->
+            <rect x="230" y="85" width="140" height="145" rx="6" fill="none" stroke="#3a506b" stroke-width="1.5" stroke-dasharray="4"/>
+            <path d="M 290 80 L 310 80 L 315 90 L 285 90 Z" fill="#8d99ae"/>
+            <line x1="290" y1="91" x2="275" y2="140" stroke="#48cae4" stroke-width="1" stroke-dasharray="3"/>
+            <line x1="300" y1="91" x2="300" y2="140" stroke="#48cae4" stroke-width="1" stroke-dasharray="3"/>
+            <line x1="310" y1="91" x2="325" y2="140" stroke="#48cae4" stroke-width="1" stroke-dasharray="3"/>
+            <!-- Persona -->
+            <circle cx="300" cy="120" r="9" fill="#cbd5e1"/>
+            <line x1="300" y1="129" x2="300" y2="165" stroke="#cbd5e1" stroke-width="2.5"/>
+            <line x1="285" y1="140" x2="315" y2="140" stroke="#cbd5e1" stroke-width="2"/>
+            
+            <text x="380" y="118" fill="#ffd166" font-size="11.5" font-weight="700" id="svg_txt_ducha">T_ducha = 45.0°C</text>
+            <text x="380" y="134" fill="#06d6a0" font-size="10.5" id="svg_txt_mducha">ṁ_ducha = 0.198 kg/s</text>
+            <text x="380" y="150" fill="#8d99ae" font-size="10" id="svg_txt_qducha">Q_ducha = 12.0 L/min</text>
+            <text x="380" y="185" fill="#f77f00" font-size="10">ΔT = 5°C (Caída plato)</text>
+
+            <!-- INTERCAMBIADOR RECUPERADOR -->
+            <rect x="180" y="260" width="240" height="48" rx="24" fill="#1c2541" stroke="#48cae4" stroke-width="2"/>
+            <rect x="200" y="272" width="200" height="5" rx="2.5" fill="#48cae4"/>
+            <rect x="200" y="283" width="200" height="5" rx="2.5" fill="#48cae4"/>
+            <rect x="200" y="294" width="200" height="5" rx="2.5" fill="#48cae4"/>
+            <text x="300" y="253" fill="#48cae4" font-size="11" font-weight="700" text-anchor="middle">RECUPERADOR DE CARCASA Y TUBOS</text>
+
+            <!-- CONDUCCIONES -->
+            <path d="M 60 295 L 180 295" fill="none" stroke="#48cae4" stroke-width="3"/>
+            <text x="70" y="287" fill="#48cae4" font-size="10" id="svg_txt_tfe">T_fe = 10°C</text>
+
+            <path d="M 420 295 L 590 295 L 590 15 L 300 15 L 300 30" fill="none" stroke="#48cae4" stroke-width="2" stroke-dasharray="4"/>
+            <text x="500" y="315" fill="#48cae4" font-size="10.5" font-weight="700" id="svg_txt_tfs">T_fs = 15.2°C</text>
+
+            <path d="M 420 50 L 325 50" fill="none" stroke="#e63946" stroke-width="3"/>
+            <path d="M 300 60 L 300 80" fill="none" stroke="#ffd166" stroke-width="3"/>
+
+            <path d="M 300 230 L 300 260" fill="none" stroke="#f77f00" stroke-width="3"/>
+            <text x="240" y="247" fill="#f77f00" font-size="10" id="svg_txt_tce">T_ce = 40°C</text>
+
+            <path d="M 180 275 L 110 275 L 110 320" fill="none" stroke="#8d99ae" stroke-width="2.5"/>
+            <text x="50" y="323" fill="#8d99ae" font-size="9.5" id="svg_txt_tcs">T_cs = 37.4°C</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- SECCIÓN TRANSVERSAL STP -->
+      <div class="card" style="padding:12px; margin-bottom:0;">
+        <h2 style="font-size:0.92rem; margin-bottom:8px;">Paso Libre St_p</h2>
+        <div class="diagram-container">
+          <svg id="stp_svg" viewBox="0 0 200 200" width="190" height="190"></svg>
+        </div>
+        <div style="font-size:0.72rem; color:var(--text-muted); text-align:center; margin-top:6px;">
+          Azul: <b style="color:var(--accent-blue);">Paso de aguas grises (St_p)</b><br>
+          Círculos: <b style="color:#e63946;">Tubos de cobre (n)</b>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECCIÓN DE CÁLCULOS SEGUIDOS -->
+    <div class="card">
+      <h2>Cálculos Seguidos del Sistema Térmico e Hidráulico</h2>
+      
+      <div class="math-step">
+        <h4>1. Balance de Masa y Energía en la Válvula de Mezcla</h4>
+        <p id="calc_s1_balance">ṁ_f = ... kg/s | ṁ_c = ... kg/s ==> ṁ_ducha = ṁ_c + ṁ_f = ... kg/s</p>
+        <p id="calc_s1_vols">Q_f = ... L/min | Q_c = ... L/min ==> Q_ducha = Q_desagüe = ... L/min</p>
+      </div>
+
+      <div class="math-step">
+        <h4>2. Geometría, Sección Libre y Diámetro Ficticio (Método Diapositiva 8)</h4>
+        <p id="calc_s2_stp">St_p = (π/4)·[D_int² - n·d_e²] = ... mm²</p>
+        <p id="calc_s2_dfict">D_ficticio = √[ (4·St_p)/(π·n) + d_e² ] = ... mm</p>
+        <p id="calc_s2_de">D_e = D_ficticio - d_e = ... mm</p>
+      </div>
+
+      <div class="math-step">
+        <h4>3. Convección Exterior con Diámetro Equivalente (Aguas Grises)</h4>
+        <p id="calc_s3_ext">v_c = Q_desagüe / St_p = ... m/s | Re_c = (v_c · D_e) / ν_c = ... (<span id="calc_s3_reg" class="highlight">...</span>)</p>
+        <p id="calc_s3_he">Nu_c (Gnielinski/Hausen con D_e) = ... | h_e = (Nu_c·k_c)/D_e = ... W/m²K</p>
+        <p id="calc_s3_rext">R_e = 1 / (h_e · A_ext) = ... K/W (A_ext = n·π·d_e·L = ... m²)</p>
+      </div>
+
+      <div class="math-step">
+        <h4>4. Conducción en la Pared de los Tubos de Cobre</h4>
+        <p id="calc_s4_cond">R_pared = ln(d_e / d_i) / (2·π·k_cu·L·n) = ... K/W</p>
+      </div>
+
+      <div class="math-step">
+        <h4>5. Convección Interior (Agua Fría en n Tubitos)</h4>
+        <p id="calc_s5_int">ṁ_tubo = ṁ_f / n = ... kg/s | v_i = ... m/s | Re_i = ... (<span id="calc_s5_reg" class="highlight">...</span>)</p>
+        <p id="calc_s5_hi">Nu_i = ... | h_i = (Nu_i·k_f)/d_i = ... W/m²K</p>
+        <p id="calc_s5_rint">R_i = 1 / (h_i · A_int) = ... K/W (A_int = n·π·d_i·L = ... m²)</p>
+      </div>
+
+      <div class="math-step">
+        <h4>6. Resistencia Térmica Total y Coeficiente Global UA</h4>
+        <p id="calc_s6_ua">ΣR = R_e + R_pared + R_i = ... K/W ==> UA = 1 / ΣR = ... W/K</p>
+      </div>
+
+      <div class="math-step">
+        <h4>7. Método ε-NTU y Temperaturas Resultantes</h4>
+        <p id="calc_s7_ntu">C_c = ... W/K | C_f = ... W/K | C_r = ... | NTU = UA / C_min = ... | ε = ... %</p>
+        <p id="calc_s7_q">Potencia Q = ε · C_min · (T_ce - T_fe) = ... W</p>
+        <p id="calc_s7_temps">T_fs = T_fe + Q/C_f = ... °C | T_cs = T_ce - Q/C_c = ... °C</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Propiedades termofísicas a 40 °C (Agua caliente de desagüe)
+const RHO_C = 992.2;        // kg/m³
+const CP_C = 4179.0;        // J/kg·K
+const NU_C = 0.658e-6;      // m²/s
+const K_C = 0.631;          // W/m·K
+const PR_C = 4.326;
+
+// Propiedades termofísicas a 10 °C (Agua fría de red)
+const RHO_F = 999.7;        // kg/m³
+const CP_F = 4193.0;        // J/kg·K
+const NU_F = 1.307e-6;      // m²/s
+const K_F = 0.585;          // W/m·K
+const PR_F = 9.45;
+
+const K_CU = 401.0;         // W/m·K (Conductividad térmica cobre)
+
+let currentMode = 'valve'; // 'valve' (T_ducha fijada a 45°C) o 'shower' (ṁ_ducha fijada a 0.198 kg/s)
+
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById('btn_mode_valve').classList.toggle('active', mode === 'valve');
+  document.getElementById('btn_mode_shower').classList.toggle('active', mode === 'shower');
+  updateAll();
+}
+
+// Correlación de Nusselt con continuidad laminar-turbulenta
+function calcularNusselt(Re, Pr, D_char, L) {
+  if (Re < 2300) {
+    // Correlación de Hausen (flujo laminar con zona de entrada)
+    const factor = (D_char / L) * Re * Pr;
+    return 3.66 + (0.065 * factor) / (1 + 0.04 * Math.pow(factor, 2/3));
+  }
+  // Correlación de Gnielinski (régimen turbulento/transición)
+  const f = Math.pow(0.790 * Math.log(Re) - 1.64, -2);
+  const num = (f / 8) * (Re - 1000) * Pr;
+  const den = 1 + 12.7 * Math.sqrt(f / 8) * (Math.pow(Pr, 2/3) - 1);
+  return Math.max(num / den, 3.66);
+}
+
+// Resuelve la transferencia térmica dados ṁ_f y ṁ_desagüe con el método de la Diapositiva 8
+function resolverIntercambiador(p, m_f, m_desague) {
+  // 1. Sección transversal de paso libre (St_p)
+  const Area_envolvente = (Math.PI / 4) * Math.pow(p.D_int, 2);
+  const Area_tubos = p.n * (Math.PI / 4) * Math.pow(p.de, 2);
+  const St_p = Math.max(Area_envolvente - Area_tubos, 1e-7);
+
+  // Diámetro ficticio y equivalente según la Diapositiva 8
+  const D_ficticio = Math.sqrt((4 * St_p) / (Math.PI * p.n) + Math.pow(p.de, 2));
+  const D_e = D_ficticio - p.de; // D_e = D - d_e
+
+  // 2. Convección Exterior evaluada con D_e
+  const Qc = m_desague / RHO_C; // m³/s
+  const vc = Qc / St_p;
+  const Re_c = (vc * D_e) / NU_C;
+  const Nu_c = calcularNusselt(Re_c, PR_C, D_e, p.L);
+  const he = (Nu_c * K_C) / D_e;
+  const A_ext_tot = p.n * Math.PI * p.de * p.L;
+  const R_e = 1 / (he * A_ext_tot);
+
+  // 3. Conducción en pared cilíndrica de cobre
+  const R_pared = Math.log(p.de / p.di) / (2 * Math.PI * K_CU * p.L * p.n);
+
+  // 4. Convección Interior tubitos (Agua fría en n tubos)
+  const m_f_tubo = m_f / p.n;
+  const A_int_trans = (Math.PI / 4) * Math.pow(p.di, 2);
+  const vi = m_f_tubo / (RHO_F * A_int_trans);
+  const Re_i = (vi * p.di) / NU_F;
+  const Nu_i = calcularNusselt(Re_i, PR_F, p.di, p.L);
+  const hi = (Nu_i * K_F) / p.di;
+  const A_int_tot = p.n * Math.PI * p.di * p.L;
+  const R_i = 1 / (hi * A_int_tot);
+
+  // 5. Conductancia Global UA
+  const sumR = R_e + R_pared + R_i;
+  const UA = 1 / sumR;
+
+  // 6. Capacidades Caloríficas
+  const Cc = m_desague * CP_C;
+  const Cf = m_f * CP_F;
+  const Cmin = Math.min(Cc, Cf);
+  const Cmax = Math.max(Cc, Cf);
+  const Cr = Cmin / Cmax;
+
+  // 7. Método ε-NTU a contracorriente
+  const NTU = UA / Cmin;
+  let eps = 0;
+  if (Math.abs(1 - Cr) < 1e-4) {
+    eps = NTU / (1 + NTU);
+  } else {
+    const expTerm = Math.exp(-NTU * (1 - Cr));
+    eps = (1 - expTerm) / (1 - Cr * expTerm);
+  }
+  eps = Math.max(0, Math.min(eps, 0.999));
+
+  // 8. Calor transferido y temperaturas
+  const T_ce = p.T_ducha_ref - 5.0; // Salto de 5 °C en el plato de ducha
+  const Q = eps * Cmin * (T_ce - p.T_fe);
+  const T_fs = p.T_fe + (Q / Cf);
+  const T_cs = T_ce - (Q / Cc);
+
+  return {
+    St_p, D_ficticio, D_e, Qc, vc, Re_c, Nu_c, he, R_e, A_ext_tot,
+    R_pared,
+    m_f_tubo, vi, Re_i, Nu_i, hi, R_i, A_int_tot,
+    sumR, UA,
+    Cc, Cf, Cmin, Cmax, Cr, NTU, eps,
+    T_ce, Q, T_fs, T_cs
+  };
+}
+
+function updateAll() {
+  const de_mm = parseFloat(document.getElementById('d_e').value);
+  const ecu_mm = parseFloat(document.getElementById('e_cu').value);
+  const di_mm = Math.max(de_mm - 2 * ecu_mm, 1.0);
+
+  const p = {
+    n: parseInt(document.getElementById('n_tubos').value),
+    de: de_mm * 1e-3,
+    di: di_mm * 1e-3,
+    D_int: parseFloat(document.getElementById('D_int').value) * 1e-3,
+    L: parseFloat(document.getElementById('L').value),
+    T_caldera: parseFloat(document.getElementById('T_caldera').value),
+    T_fe: parseFloat(document.getElementById('T_fe').value),
+    T_ducha_ref: 45.0
+  };
+
+  const m_f = parseFloat(document.getElementById('m_f').value);
+
+  let m_c = 0;
+  let m_ducha = 0;
+  let T_ducha_real = 45.0;
+  let hx = null;
+
+  if (currentMode === 'valve') {
+    // MODO A: Consigna fija en 45°C. La válvula equilibra masa y energía simultáneamente
+    let m_desague_est = m_f * 2.0;
+    for (let iter = 0; iter < 40; iter++) {
+      hx = resolverIntercambiador(p, m_f, m_desague_est);
+      m_c = m_f * (p.T_ducha_ref - hx.T_fs) / (p.T_caldera - p.T_ducha_ref);
+      m_c = Math.max(m_c, 0.001);
+      const m_desague_new = m_c + m_f;
+      if (Math.abs(m_desague_new - m_desague_est) < 1e-6) break;
+      m_desague_est = 0.5 * m_desague_est + 0.5 * m_desague_new;
+    }
+    m_ducha = m_c + m_f;
+    T_ducha_real = p.T_ducha_ref;
+  } else {
+    // MODO B: Caudal total en cabina de ducha fijo a 0.198 kg/s
+    m_ducha = 0.198;
+    m_c = Math.max(m_ducha - m_f, 0.001);
+    hx = resolverIntercambiador(p, m_f, m_ducha);
+    T_ducha_real = (m_c * p.T_caldera + m_f * hx.T_fs) / m_ducha;
+  }
+
+  // Caudales volumétricos
+  const Q_f_lmin = (m_f / RHO_F) * 60000;
+  const Q_c_lmin = (m_c / RHO_C) * 60000;
+  const Q_ducha_lmin = Q_f_lmin + Q_c_lmin;
+
+  // Actualización de textos de sliders
+  document.getElementById('val_m_f').innerText = `${m_f.toFixed(5)} kg/s`;
+  document.getElementById('val_q_f').innerText = `${Q_f_lmin.toFixed(2)} L/min`;
+  document.getElementById('val_n_tubos').innerText = p.n;
+  document.getElementById('val_d_e').innerText = `${de_mm.toFixed(1)} mm (d_i: ${di_mm.toFixed(1)} mm)`;
+  document.getElementById('val_e_cu').innerText = `${ecu_mm.toFixed(1)} mm`;
+  document.getElementById('val_D_int').innerText = `${(p.D_int*1e3).toFixed(1)} mm`;
+  document.getElementById('val_L').innerText = `${p.L.toFixed(2)} m`;
+  document.getElementById('val_T_caldera').innerText = `${p.T_caldera.toFixed(0)} °C`;
+  document.getElementById('val_T_fe').innerText = `${p.T_fe.toFixed(0)} °C`;
+
+  // KPIs
+  document.getElementById('kpi_Q').innerHTML = `${hx.Q.toFixed(1)} <span class="kpi-unit">W</span>`;
+  document.getElementById('kpi_eps').innerHTML = `${(hx.eps * 100).toFixed(1)} <span class="kpi-unit">%</span>`;
+  document.getElementById('kpi_Tfs').innerHTML = `${hx.T_fs.toFixed(2)} <span class="kpi-unit">°C</span>`;
+  document.getElementById('kpi_Tducha').innerHTML = `${T_ducha_real.toFixed(1)} <span class="kpi-unit">°C</span>`;
+  document.getElementById('kpi_Stp').innerHTML = `${(hx.St_p * 1e6).toFixed(1)} <span class="kpi-unit">mm²</span>`;
+  document.getElementById('kpi_De').innerHTML = `${(hx.D_e * 1e3).toFixed(2)} <span class="kpi-unit">mm</span>`;
+  document.getElementById('kpi_UA').innerHTML = `${hx.UA.toFixed(2)} <span class="kpi-unit">W/K</span>`;
+
+  // Textos SVG
+  document.getElementById('svg_txt_caldera').textContent = `${p.T_caldera}°C | ṁ_c = ${m_c.toFixed(4)} kg/s`;
+  document.getElementById('svg_txt_ducha').textContent = `T_ducha = ${T_ducha_real.toFixed(1)}°C`;
+  document.getElementById('svg_txt_mducha').textContent = `ṁ_ducha = ${m_ducha.toFixed(4)} kg/s`;
+  document.getElementById('svg_txt_qducha').textContent = `Q_ducha = ${Q_ducha_lmin.toFixed(1)} L/min`;
+  document.getElementById('svg_txt_tfe').textContent = `T_fe = ${p.T_fe}°C`;
+  document.getElementById('svg_txt_tfs').textContent = `T_fs = ${hx.T_fs.toFixed(2)}°C`;
+  document.getElementById('svg_txt_tce').textContent = `T_ce = ${hx.T_ce.toFixed(1)}°C`;
+  document.getElementById('svg_txt_tcs').textContent = `T_cs = ${hx.T_cs.toFixed(2)}°C`;
+
+  // Dibujar sección St_p
+  drawStp(p);
+
+  // Renderizar desglose de cálculos
+  document.getElementById('calc_s1_balance').innerHTML = 
+    `ṁ_f = <span class="highlight">${m_f.toFixed(5)} kg/s</span> | ` +
+    `ṁ_c = <span class="highlight">${m_c.toFixed(5)} kg/s</span> ==> ` +
+    `ṁ_ducha = ṁ_c + ṁ_f = <b>${m_ducha.toFixed(5)} kg/s</b> (= ṁ_desagüe)`;
+
+  document.getElementById('calc_s1_vols').innerHTML = 
+    `Q_f = ${Q_f_lmin.toFixed(2)} L/min | Q_c = ${Q_c_lmin.toFixed(2)} L/min ==> ` +
+    `Q_ducha = <b>${Q_ducha_lmin.toFixed(2)} L/min</b>`;
+
+  document.getElementById('calc_s2_stp').innerHTML = 
+    `St_p = (π/4)·[(${ (p.D_int*1e3).toFixed(1) } mm)² - ${p.n}·(${de_mm.toFixed(1)} mm)²] = <b>${(hx.St_p*1e6).toFixed(1)} mm²</b> (${hx.St_p.toFixed(6)} m²)`;
+
+  document.getElementById('calc_s2_dfict').innerHTML = 
+    `D_ficticio = √[ (4·${(hx.St_p*1e6).toFixed(1)}) / (π·${p.n}) + (${de_mm.toFixed(1)})² ] = <b>${(hx.D_ficticio*1e3).toFixed(2)} mm</b>`;
+
+  document.getElementById('calc_s2_de').innerHTML = 
+    `D_e = D_ficticio - d_e = ${(hx.D_ficticio*1e3).toFixed(2)} - ${de_mm.toFixed(1)} = <b>${(hx.D_e*1e3).toFixed(2)} mm</b>`;
+
+  document.getElementById('calc_s3_ext').innerHTML = 
+    `v_c = ${hx.vc.toFixed(4)} m/s | Re_c = (v_c · D_e) / ν_c = <b>${hx.Re_c.toFixed(0)}</b>`;
+  document.getElementById('calc_s3_reg').innerText = hx.Re_c >= 2300 ? 'Turbulento' : 'Laminar';
+
+  document.getElementById('calc_s3_he').innerHTML = 
+    `Nu_c = ${hx.Nu_c.toFixed(2)} | h_e = (Nu_c·0.631) / ${(hx.D_e*1e3).toFixed(2)}mm = <b>${hx.he.toFixed(1)} W/m²K</b>`;
+
+  document.getElementById('calc_s3_rext').innerHTML = 
+    `R_e = 1 / (h_e · A_ext) = <b>${hx.R_e.toFixed(5)} K/W</b> (A_ext = ${hx.A_ext_tot.toFixed(4)} m²)`;
+
+  document.getElementById('calc_s4_cond').innerHTML = 
+    `R_pared = ln(${de_mm}/${di_mm.toFixed(1)}) / (2·π·401·${p.L.toFixed(2)}·${p.n}) = <b>${hx.R_pared.toFixed(6)} K/W</b>`;
+
+  document.getElementById('calc_s5_int').innerHTML = 
+    `ṁ_tubo = ${(hx.m_f_tubo).toFixed(5)} kg/s | v_i = ${hx.vi.toFixed(3)} m/s | Re_i = <b>${hx.Re_i.toFixed(0)}</b>`;
+  document.getElementById('calc_s5_reg').innerText = hx.Re_i >= 2300 ? 'Turbulento (Gnielinski)' : 'Laminar (Hausen)';
+
+  document.getElementById('calc_s5_hi').innerHTML = 
+    `Nu_i = ${hx.Nu_i.toFixed(2)} | h_i = <b>${hx.hi.toFixed(1)} W/m²K</b>`;
+
+  document.getElementById('calc_s5_rint').innerHTML = 
+    `R_i = 1 / (h_i · A_int) = <b>${hx.R_i.toFixed(5)} K/W</b> (A_int = ${hx.A_int_tot.toFixed(4)} m²)`;
+
+  document.getElementById('calc_s6_ua').innerHTML = 
+    `ΣR = ${hx.R_e.toFixed(5)} + ${hx.R_pared.toFixed(6)} + ${hx.R_i.toFixed(5)} = <b>${hx.sumR.toFixed(5)} K/W</b> ==> UA = <b>${hx.UA.toFixed(2)} W/K</b>`;
+
+  document.getElementById('calc_s7_ntu').innerHTML = 
+    `C_c = ${hx.Cc.toFixed(1)} W/K | C_f = ${hx.Cf.toFixed(1)} W/K | C_r = ${hx.Cr.toFixed(4)} | NTU = ${hx.NTU.toFixed(4)} | ε = <b>${(hx.eps*100).toFixed(2)} %</b>`;
+
+  document.getElementById('calc_s7_q').innerHTML = 
+    `Potencia Q = ${(hx.eps).toFixed(4)} · ${hx.Cmin.toFixed(1)} · (${hx.T_ce.toFixed(1)} - ${p.T_fe.toFixed(1)}) = <b>${hx.Q.toFixed(2)} W</b>`;
+
+  document.getElementById('calc_s7_temps').innerHTML = 
+    `T_fs = ${p.T_fe} + (${hx.Q.toFixed(1)} / ${hx.Cf.toFixed(1)}) = <b>${hx.T_fs.toFixed(2)} °C</b> | ` +
+    `T_cs = ${hx.T_ce.toFixed(1)} - (${hx.Q.toFixed(1)} / ${hx.Cc.toFixed(1)}) = <b>${hx.T_cs.toFixed(2)} °C</b>`;
+}
+
+function drawStp(p) {
+  const svg = document.getElementById('stp_svg');
+  svg.innerHTML = '';
+  const cx = 95, cy = 95;
+  const maxR = 75;
+  const scale = maxR / (p.D_int / 2);
+
+  // Tubo exterior envolvente (Área azul de paso libre)
+  const outer = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  outer.setAttribute('cx', cx); outer.setAttribute('cy', cy); outer.setAttribute('r', maxR);
+  outer.setAttribute('fill', '#0284c7'); outer.setAttribute('stroke', '#48cae4'); outer.setAttribute('stroke-width', '2.5');
+  svg.appendChild(outer);
+
+  // Tubitos interiores sumergidos
+  const r_tubo = (p.de / 2) * scale;
+  const orbitR = Math.max(maxR - r_tubo - 8, 0);
+
+  for (let i = 0; i < p.n; i++) {
+    let tx = cx, ty = cy;
+    if (p.n > 1) {
+      const ang = (i * 2 * Math.PI / p.n) - (Math.PI / 2);
+      tx = cx + orbitR * Math.cos(ang);
+      ty = cy + orbitR * Math.sin(ang);
+    }
+    // Pared de cobre
+    const tc = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    tc.setAttribute('cx', tx); tc.setAttribute('cy', ty); tc.setAttribute('r', r_tubo);
+    tc.setAttribute('fill', '#c87640'); tc.setAttribute('stroke', '#e63946'); tc.setAttribute('stroke-width', '1.5');
+    svg.appendChild(tc);
+
+    // Interior tubito (Paso de agua fría de red)
+    const r_in = (p.di / 2) * scale;
+    const ti = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    ti.setAttribute('cx', tx); ti.setAttribute('cy', ty); ti.setAttribute('r', r_in);
+    ti.setAttribute('fill', '#0b132b');
+    svg.appendChild(ti);
+  }
+}
+
+// Reactividad a todos los controles
+['m_f', 'n_tubos', 'd_e', 'e_cu', 'D_int', 'L', 'T_caldera', 'T_fe'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateAll);
+});
+
+// Inicialización automática al cargar
+updateAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+=========================================================================
+  SIMULACIÓN TERMO-HIDRÁULICA: RECUPERADOR DE CALOR DE AGUA DE DUCHA    
+=========================================================================
+Configuración de flujo:       CONTRACORRIENTE
+Caudal de ducha (m_ducha):    0.1984 kg/s (12.0 L/min)
+Temperaturas fijas:           Tcal = 50.0 °C | Tducha = 40.0 °C | Tfe = 10.0 °C | Tce = 35.0 °C
+Geometría intercambiador:     D_des = 34.0 mm | N = 4 tubos | d_e = 6.0 mm | d_i = 4.0 mm | L = 0.60 m
+Parámetros carcasa (GTCA):    p_c = 1 paso | n_pt = 4 tubos/paso
+=========================================================================
+
+Iniciando iteraciones del Bucle Exterior (convergencia de mf)...
+------------------------------------------------------------------------------------------------------------------------
+ Iter.Ext | Iter.Int | mf [kg/s]  | Tfs [°C] | Tcs [°C] | Tsi [°C] | Tse [°C] | Q [W]      | Residuo mf
+------------------------------------------------------------------------------------------------------------------------
+ 1        | 16       | 0.09922    | 14.76    | 32.62    | 19.97    | 20.13    | 1976.7     | 4.33e-01  
+ 2        | 16       | 0.07776    | 15.49    | 32.84    | 21.45    | 21.62    | 1788.3     | 2.61e-01  
+ 3        | 17       | 0.06763    | 15.91    | 32.98    | 22.34    | 22.52    | 1673.2     | 1.39e-01  
+ 4        | 17       | 0.06292    | 16.12    | 33.06    | 22.82    | 23.00    | 1611.7     | 6.92e-02  
+ 5        | 17       | 0.06074    | 16.22    | 33.09    | 23.05    | 23.24    | 1581.3     | 3.30e-02  
+ 6        | 17       | 0.05974    | 16.26    | 33.11    | 23.16    | 23.35    | 1566.9     | 1.54e-02  
+ 7        | 17       | 0.05928    | 16.28    | 33.12    | 23.22    | 23.40    | 1560.1     | 7.14e-03  
+ 8        | 17       | 0.05907    | 16.29    | 33.12    | 23.24    | 23.43    | 1557.0     | 3.29e-03  
+ 9        | 17       | 0.05897    | 16.30    | 33.12    | 23.25    | 23.44    | 1555.5     | 1.51e-03  
+ 10       | 17       | 0.05893    | 16.30    | 33.12    | 23.26    | 23.44    | 1554.9     | 6.95e-04  
+ 11       | 17       | 0.05891    | 16.30    | 33.12    | 23.26    | 23.45    | 1554.6     | 3.19e-04  
+ 12       | 17       | 0.05890    | 16.30    | 33.13    | 23.26    | 23.45    | 1554.4     | 1.47e-04  
+ 13       | 17       | 0.05889    | 16.30    | 33.13    | 23.26    | 23.45    | 1554.4     | 6.73e-05  
+ 14       | 17       | 0.05889    | 16.30    | 33.13    | 23.26    | 23.45    | 1554.3     | 3.09e-05  
+ 15       | 17       | 0.05889    | 16.30    | 33.13    | 23.26    | 23.45    | 1554.3     | 1.42e-05  
+ 16       | 17       | 0.05889    | 16.30    | 33.13    | 23.26    | 23.45    | 1554.3     | 6.51e-06  
+------------------------------------------------------------------------------------------------------------------------
+
+=========================================================================
+                     RESULTADOS FINALES DE LA SIMULACIÓN                 
+=========================================================================
+BALANCE DE CAUDALES Y VÁLVULA MEZCLADORA:
+  - Caudal total en ducha (m_ducha):     0.19844 kg/s   (12.00 L/min)
+  - Caudal frío de red (mf):             0.05889 kg/s   ( 3.54 L/min)
+  - Caudal caliente caldera (mc):        0.13955 kg/s   ( 8.44 L/min)
+  - Fracción de agua fría precalentada:    29.68 %
+-------------------------------------------------------------------------
+TEMPERATURAS Y RENDIMIENTO TÉRMICO:
+  - Temp. salida agua fría (Tfs):          16.30 °C     (Salto térmico: +6.30 °C)
+  - Temp. salida agua caliente (Tcs):      33.13 °C     (Salto térmico: -1.87 °C)
+  - Temp. media pared interior (Tsi):      23.26 °C
+  - Temp. media pared exterior (Tse):      23.45 °C
+  - Potencia recuperada (Q):             1554.31 W      (1.554 kW)
+  - Demanda térmica sin recuperador:    24874.79 W      (24.875 kW)
+  - Ahorro energético relativo:             6.25 %
+-------------------------------------------------------------------------
+COEFICIENTES CONVECTIVOS Y REGÍMENES DE FLUJO:
+  - Corriente interior (por tubo):      Re_i = 3929.5  | Nu_i = 34.13 | hi =  5098.1 W/(m²·K) [Turbulento]
+  - Corriente exterior (desagüe):       Re_e = 4702.8  | Nu_e = 32.09 | he =  3236.7 W/(m²·K) [Turbulento]
+  - Factor de fricción interior (f_i):   0.04168
+  - Factor de fricción exterior (f_e):   0.03936
+-------------------------------------------------------------------------
+PARÁMETROS HIDRÁULICOS DEL DESAGÜE Y ÁREA LIBRE:
+  - Área libre de paso (Slp = A_libre): 3.654423e-04 m² ( 365.44 mm²)
+  - Altura lámina libre sin tubos (h):     14.39 mm
+  - Altura lámina libre con tubos (h*):    17.72 mm
+  - Cota superior de los tubos:            11.03 mm
+  - Estado de inmersión de tubos:       Totalmente sumergidos (Fracci\u00f3n mojada = 100.0 %)
+  - Porcentaje de llenado sección:         52.71 %
+  - Diámetro conducto ficticio (D):        12.34 mm     ( 0.01234 m)
+  - Diámetro equivalente flujo (De):        6.34 mm     ( 0.00634 m)
+  - Velocidad del flujo exterior:          0.546 m/s
+-------------------------------------------------------------------------
+PARÁMETROS TÉRMICOS GLOBALES (eps-NTU):
+  - Coeficiente global UA:                 74.61 W/K
+  - Número de unidades transferencia:      0.303 (NTU)
+  - Relación de capacidades (Cr):          0.297 (Cmin = 246.6 W/K, Cmax = 829.1 W/K)
+  - Efectividad térmica (epsilon):         0.252 (25.2 %)
+-------------------------------------------------------------------------
+VERIFICACIÓN NUMÉRICA Y RESIDUOS FINALES:
+  - Discrepancia balance térmico:       1.01e-02 W
+  - Discrepancia mezcla en ducha:       9.66e-05 K
+  - Residuo final de Tsi:               6.61e-05 K
+  - Residuo final de Tse:               6.94e-05 K
+  - Residuo relativo final de mf:       6.51e-06 (-)
+=========================================================================

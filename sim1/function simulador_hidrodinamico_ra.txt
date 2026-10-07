@@ -1,0 +1,265 @@
+function simulador_hidrodinamico_radial()
+    % =========================================================================
+    % SIMULADOR HIDRODINÁMICO RADIAL RECAGUA (UI MATLAB)
+    % =========================================================================
+
+    % 1. Ventana Principal
+    fig = uifigure('Name', 'Simulador Hidrodinámico Radial - RECAGUA', ...
+                   'Position', [100, 100, 850, 580], ...
+                   'Color', [0.941, 0.957, 0.973]);
+
+    % Parámetros físicos constantes
+    p.n_man = 0.010; 
+    p.S     = 0.02;  
+
+    % -------------------------------------------------------------------------
+    % PANEL IZQUIERDO: CONTROLES
+    % -------------------------------------------------------------------------
+    pnlCtrl = uipanel(fig, 'Title', 'Parámetros de Entrada', ...
+                      'Position', [20, 20, 360, 540], ...
+                      'BackgroundColor', [0.973, 0.984, 1.0], ...
+                      'FontWeight', 'bold');
+
+    % Control 1: Caudal (Q)
+    uilabel(pnlCtrl, 'Text', 'Caudal de agua caliente (Q):', 'Position', [15, 475, 200, 20], 'FontWeight', 'bold');
+    lblQ = uilabel(pnlCtrl, 'Text', '18.0 L/min', 'Position', [250, 475, 90, 20], 'FontColor', [0.0, 0.337, 0.702], 'FontWeight', 'bold');
+    sldQ = uislider(pnlCtrl, 'Position', [20, 460, 310, 3], 'Limits', [0.1, 100], 'Value', 18.0);
+
+    % Control 2: Diámetro Desagüe (D)
+    uilabel(pnlCtrl, 'Text', 'Ø Interior Desagüe (D):', 'Position', [15, 400, 200, 20], 'FontWeight', 'bold');
+    lblD = uilabel(pnlCtrl, 'Text', '40 mm', 'Position', [250, 400, 90, 20], 'FontColor', [0.0, 0.337, 0.702], 'FontWeight', 'bold');
+    sldD = uislider(pnlCtrl, 'Position', [20, 385, 310, 3], 'Limits', [30, 100], 'Value', 40);
+
+    % Control 3: Número de tubos interiores (n)
+    uilabel(pnlCtrl, 'Text', 'Número de tubos interiores (n):', 'Position', [15, 325, 200, 20], 'FontWeight', 'bold');
+    lblN = uilabel(pnlCtrl, 'Text', '5', 'Position', [250, 325, 90, 20], 'FontColor', [0.0, 0.337, 0.702], 'FontWeight', 'bold');
+    sldN = uislider(pnlCtrl, 'Position', [20, 310, 310, 3], 'Limits', [0, 15], 'Value', 5, 'MajorTicks', 0:3:15);
+
+    % Control 4: Diámetro Exterior Tubos (de)
+    uilabel(pnlCtrl, 'Text', 'Ø Exterior Tubos (de):', 'Position', [15, 250, 200, 20], 'FontWeight', 'bold');
+    lblDe = uilabel(pnlCtrl, 'Text', '8 mm', 'Position', [250, 250, 90, 20], 'FontColor', [0.0, 0.337, 0.702], 'FontWeight', 'bold');
+    sldDe = uislider(pnlCtrl, 'Position', [20, 235, 310, 3], 'Limits', [4, 20], 'Value', 8, 'MajorTicks', 4:4:20);
+
+    % -------------------------------------------------------------------------
+    % PANEL INFERIOR: RESULTADOS
+    % -------------------------------------------------------------------------
+    pnlRes = uipanel(pnlCtrl, 'Title', 'Resultados Hidrodinámicos', ...
+                     'Position', [15, 15, 330, 185], ...
+                     'BackgroundColor', [0.914, 0.949, 0.980], ...
+                     'FontWeight', 'bold');
+
+    lblResH   = uilabel(pnlRes, 'Text', 'Nivel de agua total (h):', 'Position', [10, 130, 310, 20]);
+    lblResPct = uilabel(pnlRes, 'Text', 'Porcentaje de llenado:', 'Position', [10, 102, 310, 20]);
+    lblResStp = uilabel(pnlRes, 'Text', 'Sup. Libre de Paso (St_p):', 'Position', [10, 74, 310, 20]);
+    lblResV   = uilabel(pnlRes, 'Text', 'Velocidad del flujo (v):', 'Position', [10, 46, 310, 20]);
+    lblResDe  = uilabel(pnlRes, 'Text', 'Diámetro Equivalente (De):', 'Position', [10, 18, 310, 20]);
+
+    % -------------------------------------------------------------------------
+    % ÁREA DE VISUALIZACIÓN GRÁFICA
+    % -------------------------------------------------------------------------
+    ax = uiaxes(fig, 'Position', [400, 20, 430, 540], 'Color', [0.992, 0.992, 0.992]);
+    axis(ax, 'equal'); 
+    axis(ax, 'off');
+    title(ax, 'Distribución Radial e Inmersión Local', 'Color', [0.0, 0.337, 0.702], 'FontSize', 12);
+
+    % Callbacks para interactividad en vivo
+    cbActualizar = @(src, event) refrescar(sldQ, sldD, sldN, sldDe, lblQ, lblD, lblN, lblDe, ...
+                                           lblResH, lblResPct, lblResStp, lblResV, lblResDe, ax, p);
+    sldQ.ValueChangedFcn  = cbActualizar;
+    sldD.ValueChangedFcn  = cbActualizar;
+    sldN.ValueChangedFcn  = cbActualizar;
+    sldDe.ValueChangedFcn = cbActualizar;
+
+    % Actualización inicial al abrir
+    refrescar(sldQ, sldD, sldN, sldDe, lblQ, lblD, lblN, lblDe, ...
+              lblResH, lblResPct, lblResStp, lblResV, lblResDe, ax, p);
+end
+
+% =========================================================================
+% FUNCIÓN DE ACTUALIZACIÓN DINÁMICA
+% =========================================================================
+function refrescar(sldQ, sldD, sldN, sldDe, lblQ, lblD, lblN, lblDe, ...
+                   lblResH, lblResPct, lblResStp, lblResV, lblResDe, ax, p)
+
+    % Lectura y conversión de parámetros
+    Q_lmin = sldQ.Value;
+    D_mm   = sldD.Value;
+    n      = round(sldN.Value); 
+    sldN.Value = n;
+    de_mm  = sldDe.Value;
+
+    Q  = Q_lmin / 60000;  % [m³/s]
+    D  = D_mm / 1000;     % [m]
+    de = de_mm / 1000;    % [m]
+
+    % Actualización de etiquetas en el panel
+    lblQ.Text  = sprintf('%.1f L/min', Q_lmin);
+    lblD.Text  = sprintf('%.0f mm', D_mm);
+    lblN.Text  = sprintf('%d', n);
+    lblDe.Text = sprintf('%.0f mm', de_mm);
+
+    % 1. Resolver altura de llenado por bisección (Manning)
+    h = resolverAltura(Q, D, n, de, p);
+
+    % 2. Datos hidráulicos en la altura encontrada
+    [A_efectiva, P_efectivo] = getHydraulicData(h, D, n, de);
+
+    % 3. Cinemática y Diámetro Equivalente
+    v = (Q_lmin / 60000) / A_efectiva;
+    pct = (h / D) * 100;
+
+    if n > 0
+        D_ficticio = sqrt((4 * A_efectiva) / (pi * n) + de^2);
+        De_mm = (D_ficticio - de) * 1000;
+    else
+        De_mm = (4 * (A_efectiva / P_efectivo)) * 1000;
+    end
+
+    % 4. Mostrar resultados numéricos
+    lblResH.Text   = sprintf('Nivel de agua total (h):   %.2f mm', h * 1000);
+    lblResPct.Text = sprintf('Porcentaje de llenado:   %.2f %%', pct);
+    lblResStp.Text = sprintf('Sup. Libre de Paso (St_p):   %.6f m²', A_efectiva);
+    lblResV.Text   = sprintf('Velocidad del flujo (v):   %.3f m/s', v);
+    lblResDe.Text  = sprintf('Diámetro Equivalente (De):   %.2f mm', De_mm);
+
+    % 5. Dibujar en el lienzo
+    dibujarSeccion(ax, D, n, de, h);
+end
+
+% =========================================================================
+% MODELO HIDRÁULICO Y NUMÉRICO
+% =========================================================================
+function [A, P] = getHydraulicData(h, D, n, de)
+    R  = D / 2;
+    re = de / 2;
+
+    if h <= 0
+        A = 1e-9; P = 1e-9; return;
+    end
+    if h > D; h = D; end
+
+    % Área y perímetro base del tubo de desagüe
+    alpha_main = 2 * acos(1 - h / R);
+    A_base = (R^2 / 2) * (alpha_main - sin(alpha_main));
+    P_base = R * alpha_main;
+
+    A_sub = 0;
+    P_sub = 0;
+
+    % Sustracción e inmersión de tubos en disposición radial
+    if n > 0 && de > 0
+        R_center = R - re - 0.0005; % Separación al fondo de 0.5 mm
+        gap = 0.0015;               % Separación física de 1.5 mm
+
+        sin_val = (re + gap / 2) / R_center;
+        if sin_val > 1; sin_val = 1; end
+        d_theta = 2 * asin(sin_val);
+
+        for i = 1:n
+            theta = (i - 1 - (n - 1) / 2) * d_theta;
+            h_tube_bottom = R - (R_center * cos(theta)) - re;
+            h_local = h - h_tube_bottom;
+
+            if h_local >= de
+                % Tubo totalmente cubierto
+                A_sub = A_sub + pi * re^2;
+                P_sub = P_sub + pi * de;
+            elseif h_local > 0
+                % Tubo parcialmente cubierto
+                beta = 2 * acos(1 - h_local / re);
+                A_sub = A_sub + (re^2 / 2) * (beta - sin(beta));
+                P_sub = P_sub + re * beta;
+            end
+        end
+    end
+
+    A = max(A_base - A_sub, 1e-9);
+    P = max(P_base + P_sub, 1e-9);
+end
+
+function Q_lmin = calcularCaudalManning(h, D, n, de, p)
+    [A, P] = getHydraulicData(h, D, n, de);
+    Rh = A / P;
+    Q_m3s = (1 / p.n_man) * A * (Rh^(2/3)) * sqrt(p.S);
+    Q_lmin = Q_m3s * 60000;
+end
+
+function h_calc = resolverAltura(Q_obj, D, n, de, p)
+    maxQ = calcularCaudalManning(D, D, n, de, p);
+    if (Q_obj * 60000) >= maxQ
+        h_calc = D;
+        return;
+    end
+
+    low_h = 0; 
+    high_h = D; 
+    h_calc = D / 2;
+
+    for i = 1:50
+        h_calc = (low_h + high_h) / 2;
+        Q_est = calcularCaudalManning(h_calc, D, n, de, p) / 60000;
+        if Q_est < Q_obj
+            low_h = h_calc;
+        else
+            high_h = h_calc;
+        end
+    end
+end
+
+% =========================================================================
+% RENDERIZADO GRÁFICO (UIAXES)
+% =========================================================================
+function dibujarSeccion(ax, D, n, de, h)
+    cla(ax); 
+    hold(ax, 'on');
+
+    R = D / 2;
+    re = de / 2;
+    th_circ = linspace(0, 2*pi, 120);
+
+    % 1. Tubo Exterior (Cobre: [0.784, 0.463, 0.251])
+    plot(ax, R*cos(th_circ), R*sin(th_circ), 'Color', [0.784, 0.463, 0.251], 'LineWidth', 4);
+
+    % 2. Lámina de Agua
+    if h > 0
+        y_agua = -R + h;
+        alpha_agua = 2 * acos(1 - h/R);
+        th_agua = linspace(-pi/2 - alpha_agua/2, -pi/2 + alpha_agua/2, 100);
+
+        x_arc = R * cos(th_agua);
+        y_arc = R * sin(th_agua);
+
+        % Relleno del líquido delimitado
+        fill(ax, [x_arc, x_arc(end), x_arc(1)], [y_arc, y_agua, y_agua], ...
+             [0.110, 0.639, 0.925], 'FaceAlpha', 0.65, ...
+             'EdgeColor', [0.110, 0.510, 0.925], 'LineWidth', 1.8);
+    end
+
+    % 3. Tubos Interiores Curvos
+    if n > 0 && de > 0
+        R_center = R - re - 0.0005;
+        gap = 0.0015;
+
+        sin_val = (re + gap / 2) / R_center;
+        if sin_val > 1; sin_val = 1; end
+        d_theta = 2 * asin(sin_val);
+
+        for i = 1:n
+            theta_i = (i - 1 - (n - 1) / 2) * d_theta;
+            ang = -pi/2 + theta_i;
+
+            xc = R_center * cos(ang);
+            yc = R_center * sin(ang);
+
+            % Relleno oscuro con contorno de cobre
+            fill(ax, xc + re*cos(th_circ), yc + re*sin(th_circ), ...
+                 [0.102, 0.145, 0.188], 'EdgeColor', [0.902, 0.541, 0.361], 'LineWidth', 1.8);
+        end
+    end
+
+    % Configurar encuadre centrado
+    lim = R * 1.15;
+    xlim(ax, [-lim, lim]);
+    ylim(ax, [-lim, lim]);
+    hold(ax, 'off');
+end

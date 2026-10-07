@@ -1,0 +1,296 @@
+\documentclass[11pt,a4paper]{article}
+
+% --- Paquetes de formato y tipografía ---
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsfonts,amsthm}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{mdframed}
+
+% --- Configuración de colores institucionales ---
+\definecolor{primaryblue}{RGB}{20, 50, 95}
+\definecolor{accentblue}{RGB}{41, 128, 185}
+\definecolor{lightgraybg}{RGB}{248, 249, 250}
+\definecolor{bordergray}{RGB}{218, 224, 233}
+
+% --- Configuración de enlaces ---
+\hypersetup{
+    colorlinks=true,
+    linkcolor=accentblue,
+    citecolor=primaryblue,
+    urlcolor=accentblue
+}
+
+% --- Encabezados y pies de página ---
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textsf{\color{gray}Fundamento Teórico: Método $\varepsilon$-NTU}}
+\fancyhead[R]{\small\textsf{\color{gray}Mario Iglesias Alonso | EPI Gijón}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% --- Formato de secciones ---
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{primaryblue}}{\thesection.}{0.8em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{accentblue}}{\thesubsection.}{0.6em}{}
+
+% --- Cajas destacadas ---
+\newmdenv[
+  backgroundcolor=lightgraybg,
+  linecolor=accentblue,
+  linewidth=1.5pt,
+  roundcorner=4pt,
+  innerleftmargin=12pt,
+  innerrightmargin=12pt,
+  innertopmargin=10pt,
+  innerbottommargin=10pt
+]{infobox}
+
+\begin{document}
+
+% --- Título y metadatos ---
+\begin{center}
+    {\LARGE \textbf{\color{primaryblue}Fundamento Teórico y Deducción Analítica}}\\[0.25em]
+    {\LARGE \textbf{\color{primaryblue}del Método $\varepsilon$-NTU a Contracorriente}}\\[0.6em]
+    {\large \textsf{\color{accentblue}Equivalencia entre la Definición Operativa de Efectividad,}}\\
+    {\large \textsf{\color{accentblue}la Ecuación Exponencial Analítica y el Cálculo de Transferencia de Calor $\dot{Q}$}}\\[1.2em]
+    
+    \textbf{Autor:} Mario Iglesias Alonso\\[0.2em]
+    \textit{Escuela Politécnica de Ingeniería de Gijón (EPI Gijón) | Universidad de Oviedo}\\[0.2em]
+    \textit{Proyecto / Beca de Investigación IUTA (SV-26-GIJON-1-08)}\\[0.4em]
+    \small \today
+\end{center}
+
+\vspace{0.8em}
+\hrule height 1pt
+\vspace{1.2em}
+
+\begin{abstract}
+\noindent En este documento se presenta la deducción matemática rigurosa del método de la Efectividad--Número de Unidades de Transferencia ($\varepsilon$-NTU) aplicado a intercambiadores de calor en contracorriente, marco teórico empleado en el modelado del recuperador de calor de agua de ducha (DWHR). Se demuestra el origen de la tasa máxima de transferencia de calor admisible por el Segundo Principio de la Termodinámica ($\dot{Q}_{\max} = C_{\min}(T_{ce} - T_{fe})$), la deducción de la expresión operativa de calor transferido ($\dot{Q} = \varepsilon C_{\min}(T_{ce} - T_{fe})$), y la resolución analítica diferencial que conduce a la formulación exponencial de Kays y London. Asimismo, se justifica formalmente la equivalencia entre la definición experimental basada en saltos térmicos ($\varepsilon = \Delta T_{\max} / \Delta T_{\text{disp}}$) y la solución de diseño de variables adimensionales.
+\end{abstract}
+
+\vspace{0.8em}
+
+\section{Introducción y Definición de Capacidades Caloríficas}
+
+En un intercambiador de calor de corrientes en contracorriente (como el sistema DWHR formado por un haz de tubos interiores de cobre por donde circula agua fría y un desagüe de PVC por el que desciende agua caliente en lámina libre), definimos para cada fluido su \textbf{flujo de capacidad calorífica} ($C$, en $\text{W/K}$):
+\begin{equation}
+    C_f = (\dot{m} c_p)_f, \qquad C_c = (\dot{m} c_p)_c
+\end{equation}
+donde $\dot{m}$ es el caudal másico ($\text{kg/s}$) y $c_p$ es el calor específico a presión constante ($\text{J}/(\text{kg}\cdot\text{K})$).
+
+A partir de ambas capacidades, se definen la capacidad mínima y máxima del sistema:
+\begin{equation}
+    C_{\min} = \min(C_f, C_c), \qquad C_{\max} = \max(C_f, C_c)
+\end{equation}
+y su relación adimensional de capacidades ($C_r$):
+\begin{equation}
+    C_r = \frac{C_{\min}}{C_{\max}} \in [0, \, 1]
+\end{equation}
+
+\section{Deducción de la Tasa Máxima de Transferencia de Calor ($\dot{Q}_{\max}$)}
+
+Por el Primer Principio de la Termodinámica (despreciando pérdidas al ambiente exterior y cambios de energía cinética y potencial), el calor cedido por la corriente caliente en régimen estacionario es igual al absorbido por la corriente fría:
+\begin{equation}
+    \dot{Q} = C_c (T_{ce} - T_{cs}) = C_f (T_{fs} - T_{fe})
+    \label{eq:balance_calor}
+\end{equation}
+donde $T_{ce}$ y $T_{fe}$ son las temperaturas de entrada del fluido caliente y frío, respectivamente, y $T_{cs}$ y $T_{fs}$ son sus temperaturas de salida.
+
+Despejando los saltos térmicos experimentados por cada corriente:
+\begin{equation}
+    \Delta T_c = T_{ce} - T_{cs} = \frac{\dot{Q}}{C_c}, \qquad \Delta T_f = T_{fs} - T_{fe} = \frac{\dot{Q}}{C_f}
+\end{equation}
+
+De aquí se extrae una propiedad física fundamental: \textit{a menor capacidad calorífica de flujo ($C$), mayor es la variación de temperatura ($\Delta T$) que experimenta el fluido para una misma cantidad de calor transferido}.
+
+\subsection{Límite impuesto por el Segundo Principio de la Termodinámica}
+En cualquier intercambiador de calor, la transferencia solo puede tener lugar desde una región de mayor temperatura a una de menor temperatura ($T_h > T_c$). Por consiguiente:
+\begin{enumerate}
+    \item El fluido caliente jamás puede enfriarse por debajo de la temperatura a la que ingresa el fluido frío ($T_{cs} \ge T_{fe}$).
+    \item El fluido frío jamás puede calentarse por encima de la temperatura a la que ingresa el fluido caliente ($T_{fs} \le T_{ce}$).
+\end{enumerate}
+Por tanto, la \textbf{máxima diferencia de temperatura termodinámicamente alcanzable} en todo el intercambiador viene acotada exclusivamente por sus condiciones de entrada:
+\begin{equation}
+    \Delta T_{\text{disp}} = T_{ce} - T_{fe}
+\end{equation}
+
+\subsection{Identificación del fluido limitante ($C_{\min}$)}
+¿Cuál de las dos corrientes puede alcanzar este salto térmico completo?
+\begin{itemize}
+    \item Si se dispusiera de un intercambiador de longitud infinita ($A \to \infty$) en contracorriente, el fluido con menor capacidad térmica ($C_{\min}$) sería el que experimentase el salto máximo admisible:
+    \begin{equation}
+        \Delta T_{C_{\min}} = T_{ce} - T_{fe}
+    \end{equation}
+    \item Si intentásemos, hipotéticamente, que fuese el fluido de mayor capacidad ($C_{\max}$) el que sufriese dicho salto completo, el calor transferido sería $\dot{Q}' = C_{\max} (T_{ce} - T_{fe})$. Pero entonces, el fluido de menor capacidad requeriría experimentar un salto:
+    \begin{equation}
+        \Delta T_{C_{\min}}' = \frac{\dot{Q}'}{C_{\min}} = \frac{C_{\max}}{C_{\min}} (T_{ce} - T_{fe}) > (T_{ce} - T_{fe})
+    \end{equation}
+    lo cual provocaría un cruce térmico imposible ($T_{fs} > T_{ce}$ o $T_{cs} < T_{fe}$), violando flagrantemente el Segundo Principio de la Termodinámica.
+\end{itemize}
+
+En consecuencia, el fluido con $C_{\min}$ es de forma indiscutible el **cuello de botella térmico** del proceso, y la máxima tasa teórica de transferencia de calor que las leyes de la física permiten intercambiar es:
+\begin{infobox}
+\begin{equation}
+    \dot{Q}_{\max} = C_{\min} (T_{ce} - T_{fe})
+    \label{eq:Qmax}
+\end{equation}
+\end{infobox}
+
+\section{Definición de la Efectividad ($\varepsilon$) y Expresión de $\dot{Q}$}
+
+La efectividad térmica ($\varepsilon$) de un intercambiador se define (Kays y London, 1955) como la razón adimensional entre la tasa real de calor transferido ($\dot{Q}$) y la tasa máxima teóricamente transferible ($\dot{Q}_{\max}$):
+\begin{equation}
+    \varepsilon \equiv \frac{\dot{Q}}{\dot{Q}_{\max}} \in [0, \, 1]
+    \label{eq:def_eps}
+\end{equation}
+
+Despejando directamente el calor transferido a partir de la definición~(\ref{eq:def_eps}) y sustituyendo~(\ref{eq:Qmax}), se obtiene la ecuación empleada en el cálculo del recuperador:
+\begin{infobox}
+\begin{equation}
+    \dot{Q} = \varepsilon \cdot C_{\min} \cdot (T_{ce} - T_{fe})
+    \label{eq:Q_operativa}
+\end{equation}
+\end{infobox}
+
+\subsection{Conexión con la expresión de saltos térmicos de docencia ($\Delta T_{\max}$)}
+Sustituyendo el calor real $\dot{Q} = C_{\text{fluido}} \cdot \Delta T_{\text{fluido}}$ y el calor máximo en la definición~(\ref{eq:def_eps}):
+\begin{equation}
+    \varepsilon = \frac{C_c (T_{ce} - T_{cs})}{C_{\min} (T_{ce} - T_{fe})} = \frac{C_f (T_{fs} - T_{fe})}{C_{\min} (T_{ce} - T_{fe})}
+\end{equation}
+
+Cuando el fluido con menor capacidad térmica es el **fluido frío** ($C_f = C_{\min}$), como ocurre en nuestro recuperador DWHR:
+\begin{equation}
+    \varepsilon = \frac{C_f (T_{fs} - T_{fe})}{C_f (T_{ce} - T_{fe})} = \frac{T_{fs} - T_{fe}}{T_{ce} - T_{fe}} = \frac{\Delta T_f}{T_{ce} - T_{fe}}
+\end{equation}
+Dado que $C_f = C_{\min}$, dicho salto es el más grande de los dos ($\Delta T_f > \Delta T_c$), por lo que en textos y problemas docentes se denota habitualmente como $\Delta T_{\max}$:
+\begin{equation}
+    \varepsilon = \frac{\Delta T_{\max}}{T_{h,i} - T_{c,i}} = \frac{T_{c,o} - T_{c,i}}{T_{h,i} - T_{c,i}}
+\end{equation}
+Esta igualdad confirma que la formulación basada en temperaturas y la formulación basada en capacidades mínimas son conceptual y algebraicamente idénticas.
+
+\section{Deducción Analítica de la Ecuación Exponencial a Contracorriente}
+
+En una tarea de diseño o simulación numérica (como la desarrollada en el script de MATLAB), las temperaturas de salida ($T_{fs}$ y $T_{cs}$) son precisamente las incógnitas que se desean determinar. Por tanto, no se puede emplear directamente la expresión basada en temperaturas de salida.
+
+Para resolver este problema, Kays y London integraron las ecuaciones diferenciales de balance térmico local a lo largo de la superficie del intercambiador:
+
+\subsection{Planteamiento diferencial local}
+Consideremos un elemento diferencial de área de transferencia $dA$ a lo largo del flujo en contracorriente:
+\begin{equation}
+    d\dot{Q} = -C_h \, dT_h = -C_c \, dT_c = U (T_h - T_c) \, dA
+    \label{eq:dif_calor}
+\end{equation}
+donde $U$ es el coeficiente global de transmisión de calor y $\theta = T_h - T_c$ es la diferencia de temperaturas local entre ambas corrientes.
+
+Diferenciando la diferencia local de temperatura $\theta$:
+\begin{equation}
+    d\theta = dT_h - dT_c = -\frac{d\dot{Q}}{C_h} - \left(-\frac{d\dot{Q}}{C_c}\right) = -d\dot{Q} \left(\frac{1}{C_h} - \frac{1}{C_c}\right)
+\end{equation}
+Sustituyendo $d\dot{Q} = U \theta \, dA$ de la ecuación~(\ref{eq:dif_calor}):
+\begin{equation}
+    \frac{d\theta}{\theta} = -U \left(\frac{1}{C_h} - \frac{1}{C_c}\right) dA
+\end{equation}
+
+\subsection{Integración a lo largo de toda el área $A$}
+Integrando entre la sección 1 (extremo donde entra el fluido caliente y sale el frío) y la sección 2 (extremo donde entra el fluido frío y sale el caliente):
+\begin{equation}
+    \int_{\theta_1}^{\theta_2} \frac{d\theta}{\theta} = - \left(\frac{1}{C_h} - \frac{1}{C_c}\right) \int_0^A U \, dA
+\end{equation}
+\begin{equation}
+    \ln\left(\frac{\theta_2}{\theta_1}\right) = -UA \left(\frac{1}{C_h} - \frac{1}{C_c}\right)
+    \label{eq:ln_theta}
+\end{equation}
+donde:
+\begin{equation}
+    \theta_1 = T_{ce} - T_{fs}, \qquad \theta_2 = T_{cs} - T_{fe}
+\end{equation}
+
+\subsection{Introducción de los parámetros adimensionales $NTU$ y $C_r$}
+Definimos el \textbf{Número de Unidades de Transferencia} ($NTU$), que caracteriza el tamaño térmico adimensional del equipo:
+\begin{equation}
+    NTU \equiv \frac{UA}{C_{\min}}
+\end{equation}
+Multiplicando y dividiendo el paréntesis de~(\ref{eq:ln_theta}) por $C_{\min}$ y considerando que una corriente es $C_{\min}$ y la otra $C_{\max}$:
+\begin{equation}
+    -UA \left(\frac{1}{C_{\min}} - \frac{1}{C_{\max}}\right) = -\frac{UA}{C_{\min}} \left(1 - \frac{C_{\min}}{C_{\max}}\right) = -NTU (1 - C_r)
+\end{equation}
+Aplicando la exponencial a ambos lados:
+\begin{equation}
+    \frac{\theta_2}{\theta_1} = \frac{T_{cs} - T_{fe}}{T_{ce} - T_{fs}} = \exp\bigl(-NTU(1 - C_r)\bigr)
+    \label{eq:ratio_theta}
+\end{equation}
+
+\subsection{Despeje algebraico de la efectividad $\varepsilon$}
+Expresemos las diferencias $\theta_1$ y $\theta_2$ en función de la efectividad $\varepsilon$ y del salto total $\Delta T_{\text{disp}} = T_{ce} - T_{fe}$.
+Para el caso $C_f = C_{\min}$ y $C_c = C_{\max}$:
+\begin{equation}
+    T_{fs} = T_{fe} + \varepsilon (T_{ce} - T_{fe}) \implies \theta_1 = T_{ce} - T_{fs} = (T_{ce} - T_{fe})(1 - \varepsilon)
+\end{equation}
+\begin{equation}
+    T_{cs} = T_{ce} - \frac{C_{\min}}{C_{\max}} \varepsilon (T_{ce} - T_{fe}) \implies \theta_2 = T_{cs} - T_{fe} = (T_{ce} - T_{fe})(1 - C_r \varepsilon)
+\end{equation}
+
+Sustituyendo estas relaciones en~(\ref{eq:ratio_theta}):
+\begin{equation}
+    \frac{(T_{ce} - T_{fe})(1 - C_r \varepsilon)}{(T_{ce} - T_{fe})(1 - \varepsilon)} = \frac{1 - C_r \varepsilon}{1 - \varepsilon} = \exp\bigl(-NTU(1 - C_r)\bigr)
+\end{equation}
+Llamando por simplicidad $\Gamma = \exp\bigl(-NTU(1 - C_r)\bigr)$:
+\begin{equation}
+    1 - C_r \varepsilon = \Gamma (1 - \varepsilon) = \Gamma - \Gamma \varepsilon
+\end{equation}
+Agrupando los términos en $\varepsilon$:
+\begin{equation}
+    \varepsilon (1 - C_r \Gamma) = 1 - \Gamma
+\end{equation}
+Despejando finalmente $\varepsilon$:
+\begin{infobox}
+\begin{equation}
+    \varepsilon = \frac{1 - \Gamma}{1 - C_r \Gamma} = \frac{1 - \exp\bigl(-NTU(1 - C_r)\bigr)}{1 - C_r \cdot \exp\bigl(-NTU(1 - C_r)\bigr)}
+    \label{eq:eps_contracorriente}
+\end{equation}
+\end{infobox}
+
+\subsection{Caso límite singular: $C_r \to 1$}
+Cuando ambas capacidades son prácticamente iguales ($C_{\min} \approx C_{\max} \implies C_r \to 1$), la ecuación~(\ref{eq:eps_contracorriente}) presenta una indeterminación del tipo $0/0$. Aplicando la regla de L'Hôpital con respecto a $(1 - C_r)$:
+\begin{equation}
+    \lim_{C_r \to 1} \varepsilon = \frac{NTU}{1 + NTU}
+\end{equation}
+Esta salvaguarda numérica se encuentra explícitamente programada en la función local \texttt{eps\_NTU} del script de MATLAB mediante la condición \texttt{if abs(1.0 - Cr) < 1.0e-5}.
+
+\section{Comparativa y Síntesis Conceptual}
+
+En la siguiente tabla se resumen las tres ecuaciones tratadas, demostrando su total coherencia dentro del modelado termo-hidráulico:
+
+\begin{table}[h!]
+\centering
+\small
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{p{4.2cm} p{4.6cm} p{5.2cm}}
+\toprule
+\textbf{Expresión} & \textbf{Formulación Matemática} & \textbf{Finalidad y Aplicación} \\
+\midrule
+\textbf{1. Definición Operativa} & $\varepsilon = \dfrac{\Delta T_{\max}}{T_{ce} - T_{fe}} = \dfrac{\dot{Q}}{\dot{Q}_{\max}}$ & Evaluación \textit{a posteriori} cuando ya se disponen de medidas experimentales de temperatura. \\
+\textbf{2. Ecuación Analítica} & $\varepsilon = \dfrac{1 - e^{-NTU(1-C_r)}}{1 - C_r e^{-NTU(1-C_r)}}$ & Simulación y dimensionamiento \textit{a priori}: permite calcular $\varepsilon$ solo a partir de la geometría ($A$), coeficientes convectivos ($U$) y caudales ($C_{\min}, C_{\max}$). \\
+\textbf{3. Cálculo de Potencia} & $\dot{Q} = \varepsilon \cdot C_{\min} \cdot (T_{ce} - T_{fe})$ & Determina la potencia térmica real transferida a partir de la efectividad obtenida en el paso analítico. \\
+\bottomrule
+\end{tabular}
+\caption{Comparativa de las expresiones equivalentes del método $\varepsilon$-NTU.}
+\end{table}
+
+\section{Referencias Bibliográficas}
+\begin{enumerate}
+    \item Kays, W. M., \& London, A. L. (1984). \textit{Compact Heat Exchangers} (3rd ed.). McGraw-Hill, New York.
+    \item Incropera, F. P., DeWitt, D. P., Bergman, T. L., \& Lavine, A. S. (2007). \textit{Fundamentals of Heat and Mass Transfer} (6th ed.). John Wiley \& Sons, Hoboken, NJ.
+    \item Çengel, Y. A., \& Ghajar, A. J. (2015). \textit{Heat and Mass Transfer: Fundamentals and Applications} (5th ed.). McGraw-Hill Education, New York.
+    \item De la Riva Vázquez, I. (2026). \textit{Diseño de un recuperador de calor para ducha}. Trabajo Fin de Grado, Escuela Politécnica de Ingeniería de Gijón, Universidad de Oviedo.
+\end{enumerate}
+
+\end{document}
