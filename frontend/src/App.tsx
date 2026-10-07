@@ -15,6 +15,7 @@ import {
   AlertTriangle,
   RotateCcw,
 } from 'lucide-react';
+import { Analytics } from '@vercel/analytics/react';
 
 const DEFAULT_INPUT: SimulationInput = {
   t_cal: 50.0,
@@ -231,6 +232,7 @@ export const App: React.FC = () => {
           )}
         </main>
       </div>
+      <Analytics />
     </div>
   );
 };
