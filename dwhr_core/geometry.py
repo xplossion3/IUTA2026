@@ -6,7 +6,7 @@ Portado fielmente de reference/V1_iteracion_anidada.m.
 import math
 from dataclasses import dataclass
 from typing import List, Tuple
-from scipy.optimize import root_scalar
+from dwhr_core.roots import brentq
 from dwhr_core.hydraulics import manning_segmento
 
 
@@ -152,7 +152,6 @@ def calcular_h_star(n: int, d_e: float, d_des: float, a_libre: float, h_libre: f
         return geom.a - a_ocupada
 
     # Intervalo idéntico a MATLAB: [h_libre, D_des * 0.999]
-    res = root_scalar(f_area_target, bracket=[h_libre, d_des * 0.999], method='brentq')
-    h_star = res.root
+    h_star = brentq(f_area_target, h_libre, d_des * 0.999)
 
     return h_star, a_ocupada, pct_llenado

@@ -6,7 +6,7 @@ Portado fielmente de reference/V1_iteracion_anidada.m.
 import math
 from dataclasses import dataclass
 from typing import Tuple
-from scipy.optimize import root_scalar
+from dwhr_core.roots import brentq
 
 
 @dataclass(frozen=True)
@@ -81,8 +81,7 @@ def calcular_h_libre(d_des: float, n_m: float, s: float, q_c: float) -> Tuple[fl
         return manning_residual(h_val, d_des, n_m, s, q_c)
 
     # Intervalo idéntico al script de MATLAB: [1e-6, D_des * 0.999]
-    res = root_scalar(f_obj, bracket=[1e-6, d_des * 0.999], method='brentq')
-    h_libre = res.root
+    h_libre = brentq(f_obj, 1e-6, d_des * 0.999)
     geom = manning_segmento(h_libre, d_des)
 
     return h_libre, geom.a, geom.p, geom.rh
