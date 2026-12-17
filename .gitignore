@@ -1,18 +1,109 @@
-# Documentos personales y privados
-certificado*
-Modelo*
-Situación*
-*.pdf
+# =====================================================================
+# 1. Secretos, API Keys, Tokens, Certificados y Variables de Entorno
+# =====================================================================
+.env
+.env.*
+!.env.example
+.vercel/
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*secret*
+*credentials*
 
-# Instaladores y temporales grandes
+# =====================================================================
+# 2. Documentos Personales, Administrativos y Hojas Privadas
+# =====================================================================
+[Cc]ertificado*
+[Mm]odelo*
+[Ss]ituaci*
+*[Dd][Nn][Ii]*
+*[Nn][Ii][Ff]*
+*.pdf
+*.xlsx
+*.xls
+
+# =====================================================================
+# 3. Obsidian Vault, Plugins (API keys en data.json) y Gestión Personal
+# =====================================================================
+.obsidian/
+00-- Notas Obsidian/
+TaskNotes/
+.tasknotes/
+_mdbase/
+mdbase.yaml
+Sin título*
+Sin titulo*
+Pasted image*
+
+# =====================================================================
+# 4. Documentación Privada TFG, Ensayos y Multimedia Cruda (EXIF/GPS)
+# =====================================================================
 Documentación TFG/
+Informe Técnico Pruebas/
+Referencias/
+Herramientas/
+*.HEIC
+*.heic
+*.MOV
+*.mov
+*.mp4
+*.MP4
+
+# =====================================================================
+# 5. Memoria/Reglas Locales de Agentes, Borradores y Temporales
+# =====================================================================
+AGENTS.md
+CLAUDE.md
+STATE.md
+.claude/
+.cursor/
+.gemini/
+scratch/
+scratch_*
+resumen_grafico_*
+repomix/
+repomix-output*
 _temp_matlab_*
 
-# Ejecutables
+# =====================================================================
+# 6. Artefactos de Compilación LaTeX
+# =====================================================================
+*.aux
+*.lof
+*.lot
+*.fls
+*.out
+*.toc
+*.fmt
+*.fot
+*.cb
+*.cb2
+.*.lb
+*.bbl
+*.bcf
+*.blg
+*.run.xml
+*.fdb_latexmk
+*.synctex
+*.synctex(busy)
+*.synctex.gz
+*.synctex.gz(busy)
+*.pdfsync
+
+# =====================================================================
+# 7. Ejecutables y Binarios
+# =====================================================================
 *.exe
+*.msi
+*.dll
 cloudflared.exe
 
-# Python
+# =====================================================================
+# 8. Python
+# =====================================================================
 __pycache__/
 *.py[cod]
 *$py.class
@@ -23,17 +114,20 @@ venv/
 .venv/
 .pytest_cache/
 
-# Node & Frontend
+# =====================================================================
+# 9. Node & Frontend
+# =====================================================================
 node_modules/
 frontend/node_modules/
 frontend/dist/
 .npm/
 
-# IDE y SO
+# =====================================================================
+# 10. IDE y Sistema Operativo
+# =====================================================================
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+Desktop.ini
 *.log
-
-repomix/
